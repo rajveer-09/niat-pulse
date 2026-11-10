@@ -1,7 +1,7 @@
 // NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
 import { type NextRequest, NextResponse } from "next/server";
 
-import { signInSecret } from "@/server/auth/signin-path";
+import { signInMisconfigured, signInSecret } from "@/server/auth/signin-path";
 
 /**
  * Optimistic routing only (the real session check is in the /app layout, against the database).
@@ -28,6 +28,9 @@ export function proxy(request: NextRequest) {
     url.pathname = pathname.replace(/^\/c\/[^/]+/, "") || "/";
     return NextResponse.redirect(url, 308);
   }
+  // A SIGNIN_PATH that breaks the rule closes sign-in (never falls back to an open /signin)
+  if (signInMisconfigured() && (pathname.startsWith("/s/") || pathname === "/signin"))
+    return notFound(request);
   if (pathname.startsWith("/s/")) {
     if (!secret || pathname !== `/s/${secret}`) return notFound(request);
     const url = request.nextUrl.clone();

@@ -163,7 +163,8 @@ export function PublicLinkAdmin({
           </p>
         ) : (
           <p className="text-small text-ink-3">
-            To retire this link, change SIGNIN_PATH on the server and redeploy.
+            To change this link, set a new SIGNIN_PATH on the server (a word of 6 or more letters,
+            digits, - or _) and redeploy.
           </p>
         )}
       </section>

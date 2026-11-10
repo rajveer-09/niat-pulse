@@ -24,7 +24,7 @@ const serverEnvSchema = z.object({
   /** The private sign-in link is /s/<this> (server/auth/signin-path.ts); /signin is then hidden. */
   SIGNIN_PATH: z
     .string()
-    .regex(/^[A-Za-z0-9_-]{16,}$/, "letters, digits, - and _ only, at least 16")
+    // Checked in server/auth/signin-path.ts: a bad value closes sign-in rather than the whole app
     .optional(),
 });
 
