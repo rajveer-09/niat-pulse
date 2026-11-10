@@ -592,11 +592,7 @@ export function PeopleAdmin({
                 checked={editing.canSignIn}
                 onChange={(v) => setEditing({ ...editing, canSignIn: v })}
               />
-              <Switch
-                label="Receives messages"
-                checked={editing.receivesMessages}
-                onChange={(v) => setEditing({ ...editing, receivesMessages: v })}
-              />
+              {/* "Receives messages" is hidden until notifications exist; the saved value is kept */}
               <div className="mt-2 flex gap-2">
                 <button
                   type="submit"
