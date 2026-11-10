@@ -23,13 +23,14 @@ async function clientIp() {
 async function requestCodeAction(_: SignInState, form: FormData): Promise<SignInState> {
   const raw = String(form.get("identifier") ?? "");
   const id = parseIdentifier(raw);
-  if (!id) {
+  if (!id) return { step: "identify", identifier: raw, error: "Enter your email address." };
+  // Codes go by email only for now (WhatsApp needs a WhatsApp Business number first)
+  if (id.kind !== "email")
     return {
       step: "identify",
       identifier: raw,
-      error: "Enter an email address or a WhatsApp number.",
+      error: "Sign-in codes are sent by email. Enter your email address.",
     };
-  }
   const result = await requestCode(id, await clientIp());
   if (!result.ok) {
     return {

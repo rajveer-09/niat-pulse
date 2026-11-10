@@ -40,16 +40,18 @@ export function SignInForm({ next, signedOut }: { next: string; signedOut: boole
           </p>
         )}
         <label htmlFor="identifier" className="text-left font-medium">
-          Email or WhatsApp number
+          Email address
         </label>
         <input
           id="identifier"
           name="identifier"
+          // Email keyboard on phones; the server explains a wrong entry (a browser popup would not)
+          inputMode="email"
           required
           autoFocus
           autoComplete="username"
           defaultValue={current.identifier}
-          placeholder="you@college.edu or 98765 43210"
+          placeholder="you@nxtwave.co.in"
           aria-invalid={!!current.error}
           aria-describedby={current.error ? "identify-error" : undefined}
           className="h-12 w-full rounded-lg border bg-surface px-3 text-body shadow-rest"
