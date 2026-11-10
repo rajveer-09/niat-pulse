@@ -27,13 +27,13 @@ export default function Page() {
   );
 }
 
-/** Only accounts that sign in with a password have one to change. */
+/** Only accounts with a password have one to change (an admin sets the first one). */
 async function Gate() {
   const person = await getCurrentPerson();
   if (!person?.hasPassword)
     return (
       <p className="border-hairline rounded-[18px] border bg-surface p-5 text-ink-2">
-        Your account signs in with a one-time code, so there&apos;s no password to change.
+        Your account has no password yet. Ask an admin to set one in Admin › People.
       </p>
     );
   return (

@@ -36,9 +36,11 @@ export const people = pgTable(
     /** Deleted after deactivation: gone from every list and can never sign in again. The row stays
      *  because the append-only audit log refers to it. */
     deletedAt: timestamp({ withTimezone: true }),
-    /** scrypt hash (server/auth/password.ts) for accounts that may sign in with a password; most
-     *  people sign in with a one-time code and have none. Never the password itself. */
+    /** scrypt hash (server/auth/password.ts): everyone signs in with email and a password an admin
+     *  sets. Never the password itself. */
     passwordHash: text(),
+    /** Profile picture: "emoji:🦊" or "char:<seed>" (an illustrated character); null = a character from their id. */
+    avatar: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

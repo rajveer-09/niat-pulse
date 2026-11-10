@@ -1,10 +1,30 @@
 // NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
 "use client";
 
-import { Lock, Plus, Search, Trash2, UserRoundCheck, UserRoundX } from "lucide-react";
+import {
+  Check,
+  Copy,
+  KeyRound,
+  Lock,
+  Plus,
+  Search,
+  Shuffle,
+  Trash2,
+  UserRoundCheck,
+  UserRoundX,
+} from "lucide-react";
 import { useId, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { PersonAvatar } from "@/components/avatar";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import {
   type Actor,
@@ -19,6 +39,7 @@ import {
   type PersonInput,
   savePerson,
   setPersonActive,
+  setPersonPassword,
 } from "@/server/actions/admin";
 import type { AdminPerson } from "@/server/queries/admin";
 
@@ -48,7 +69,78 @@ const CHANGE_WORD: Record<string, string> = {
   "person.deactivate": "deactivated",
   "person.reactivate": "reactivated",
   "person.super_admin": "set up as super admin",
+  "person.password_set": "given a new password",
 };
+
+/**
+ * A strong, easy-to-read password to hand over: 3 groups of 4 (no 0/O, 1/l/I), e.g. "k7Qm-x4Rt-9bWs".
+ * Made in the browser; only its hash is stored.
+ */
+function generatePassword(): string {
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  const pick = () => chars[crypto.getRandomValues(new Uint32Array(1))[0] % chars.length];
+  const group = () => Array.from({ length: 4 }, pick).join("");
+  const out = [group(), group(), group()].join("-");
+  // Always letters and a digit, so it passes the rules
+  return /\d/.test(out) ? out : out.slice(0, -1) + "7";
+}
+
+/** A password box with Generate and Copy, used when adding someone and when resetting. */
+function PasswordField({
+  value,
+  onChange,
+  id,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  id?: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      toast.error("Couldn't copy. Select the password and copy it.");
+    }
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        <input
+          id={id}
+          className={cn(input, "font-mono")}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          autoComplete="new-password"
+          spellCheck={false}
+          placeholder="At least 10 characters"
+        />
+        <button
+          type="button"
+          onClick={copy}
+          disabled={!value}
+          aria-label="Copy password"
+          className="grid size-11 shrink-0 place-items-center rounded-xl border border-overlay/12 hover:bg-overlay/[.06] disabled:opacity-40"
+        >
+          {copied ? (
+            <Check aria-hidden className="size-4 text-status-green" />
+          ) : (
+            <Copy aria-hidden className="size-4" />
+          )}
+        </button>
+      </div>
+      <button
+        type="button"
+        onClick={() => onChange(generatePassword())}
+        className="inline-flex h-9 w-fit items-center gap-1.5 rounded-full border border-overlay/12 px-3.5 text-small font-semibold text-ink hover:bg-overlay/[.06]"
+      >
+        <Shuffle aria-hidden className="size-4" /> Generate a strong one
+      </button>
+    </div>
+  );
+}
 
 /** "Edited by Asha, 9 Nov": capitalised when it starts the line. */
 const changeLine = (action: string, name: string, at: string, start: boolean) => {
@@ -75,6 +167,7 @@ function blank(): PersonInput {
     canSignIn: true,
     receivesMessages: true,
     universityIds: [],
+    password: "",
   };
 }
 
@@ -91,6 +184,9 @@ export function PeopleAdmin({
   const [confirm, setConfirm] = useState<Pending>(null);
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<PersonInput | null>(null);
+  // Set or reset a password: the person, and the new password being typed
+  const [pwFor, setPwFor] = useState<AdminPerson | null>(null);
+  const [newPw, setNewPw] = useState("");
   const [pending, start] = useTransition();
   const uniName = useMemo(() => new Map(universities.map((u) => [u.id, u.name])), [universities]);
   const shown = people.filter((p) => {
@@ -110,6 +206,16 @@ export function PeopleAdmin({
       if (!r.ok) return void toast.error(r.error);
       toast.success(editing.id ? "Saved" : `${editing.name} added`);
       setEditing(null);
+    });
+
+  const savePassword = () =>
+    pwFor &&
+    start(async () => {
+      const r = await setPersonPassword(pwFor.id, newPw);
+      if (!r.ok) return void toast.error(r.error);
+      toast.success(`New password set for ${pwFor.name}. Share it with them privately.`);
+      setPwFor(null);
+      setNewPw("");
     });
 
   // Every deactivate, reactivate and delete is confirmed first
@@ -173,13 +279,7 @@ export function PeopleAdmin({
               !p.active && "opacity-55",
             )}
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#FFE4E6] text-[0.8125rem] font-bold text-[#9F1239] dark:bg-[#F4EEEF] dark:text-[#7F1018]">
-              {p.name
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((w) => w[0]?.toUpperCase())
-                .join("")}
-            </span>
+            <PersonAvatar avatar={p.avatar} id={p.id} name="" className="size-10 text-[1.15rem]" />
             <span className="flex min-w-0 flex-1 basis-56 flex-col leading-snug">
               <b className="truncate font-semibold text-ink">
                 {p.name}
@@ -224,9 +324,11 @@ export function PeopleAdmin({
                 ? "Deactivated"
                 : !p.canSignIn
                   ? "Can't sign in"
-                  : p.lastActiveAt
-                    ? `Active ${ago(p.lastActiveAt)}`
-                    : "Not signed in yet"}
+                  : !p.hasPassword
+                    ? "No password yet"
+                    : p.lastActiveAt
+                      ? `Active ${ago(p.lastActiveAt)}`
+                      : "Not signed in yet"}
             </span>
             <span className="ml-auto flex flex-wrap gap-1.5">
               {p.role === "super_admin" ? (
@@ -253,6 +355,24 @@ export function PeopleAdmin({
                       className="h-9 rounded-full border border-overlay/12 px-3.5 text-small font-semibold text-ink hover:bg-overlay/[.06]"
                     >
                       Edit
+                    </button>
+                  )}
+                  {p.active && allowed(p, "edit") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPwFor(p);
+                        setNewPw("");
+                      }}
+                      className={cn(
+                        "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-small font-semibold hover:bg-overlay/[.06]",
+                        p.hasPassword
+                          ? "border-overlay/12 text-ink-2 hover:text-ink"
+                          : "border-status-amber/50 text-status-amber-fg",
+                      )}
+                    >
+                      <KeyRound aria-hidden className="size-4" />
+                      {p.hasPassword ? "Reset password" : "Set password"}
                     </button>
                   )}
                   {allowed(p, "deactivate") && (
@@ -318,6 +438,51 @@ export function PeopleAdmin({
             : "They are signed out everywhere at once and can't sign in until reactivated. Once deactivated, you can delete them."}
       </ConfirmDialog>
 
+      {/* Set or reset a password: its own dialog, since it holds a password box */}
+      <Dialog open={!!pwFor} onOpenChange={(o) => !o && setPwFor(null)}>
+        <DialogContent className="sm:max-w-md">
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              savePassword();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle className="font-heading text-[1.25rem] font-black tracking-[-0.02em]">
+                {pwFor
+                  ? `${pwFor.hasPassword ? "Reset" : "Set"} the password for ${pwFor.name}`
+                  : ""}
+              </DialogTitle>
+              <DialogDescription className="text-ink-2">
+                Share it with them privately; they can change it later from their account menu.
+                {pwFor?.hasPassword && " Their old password stops working and they're signed out."}
+              </DialogDescription>
+            </DialogHeader>
+            <label htmlFor="new-password" className="sr-only">
+              New password
+            </label>
+            <PasswordField id="new-password" value={newPw} onChange={setNewPw} />
+            <DialogFooter className="gap-2">
+              <button
+                type="button"
+                onClick={() => setPwFor(null)}
+                className="h-11 rounded-full border border-overlay/15 px-5 font-semibold text-ink hover:bg-overlay/[.05]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={pending || !newPw}
+                className="h-11 rounded-full bg-[#E11D48] px-5 font-bold text-white hover:bg-[#EF2D57] disabled:opacity-60"
+              >
+                {pending ? "Saving…" : "Save password"}
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       <Sheet open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <SheetContent
           side="right"
@@ -335,7 +500,7 @@ export function PeopleAdmin({
                 {editing.id ? `Edit ${editing.name}` : "Add a person"}
               </SheetTitle>
               <SheetDescription className="-mt-2 text-ink-2">
-                They sign in with a one-time code sent to their email or WhatsApp.
+                They sign in with their email and the password you set here.
               </SheetDescription>
               <Field label="Name">
                 <input
@@ -372,7 +537,7 @@ export function PeopleAdmin({
                   type="email"
                   value={editing.email}
                   onChange={(e) => setEditing({ ...editing, email: e.target.value })}
-                  placeholder="name@nxtwave.in"
+                  placeholder="name@nxtwave.co.in"
                 />
               </Field>
               <Field label="WhatsApp number">
@@ -384,6 +549,14 @@ export function PeopleAdmin({
                   placeholder="98765 43210"
                 />
               </Field>
+              {!editing.id && editing.canSignIn && (
+                <Field label="Password">
+                  <PasswordField
+                    value={editing.password ?? ""}
+                    onChange={(v) => setEditing({ ...editing, password: v })}
+                  />
+                </Field>
+              )}
               {editing.role === "campus_contact" && (
                 <Field group label="Universities they cover">
                   <div className="flex max-h-52 flex-col gap-1 overflow-y-auto rounded-xl border border-overlay/12 p-2">

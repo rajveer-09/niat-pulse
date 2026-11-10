@@ -48,7 +48,7 @@ Light and dark themes, phone-first layouts, and built for keyboard and screen-re
 | App | Next.js 16 (App Router, Cache Components), React 19, TypeScript |
 | UI | Tailwind CSS v4, shadcn/ui on Base UI, Motion, lucide icons |
 | Data | Neon Postgres, Drizzle ORM, row-level security per role |
-| Sign-in | One-time codes by email (Resend), password for the super admin, private sign-in link |
+| Sign-in | Email and password (admins set and reset them), private sign-in link |
 
 ## Getting started
 
@@ -69,9 +69,8 @@ npm run dev             # http://localhost:3000
 |---|---|
 | `DATABASE_URL` | Pooled connection as the restricted `app_user` role (set up by `npm run db:setup-app-role`) |
 | `DATABASE_URL_UNPOOLED` | Direct owner connection, for migrations, seeds and imports |
-| `AUTH_SECRET` | 32+ random characters for signing sessions and codes |
-| `SIGNIN_PATH` | Private team sign-in link: the page lives at `/s/<SIGNIN_PATH>` |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Sending sign-in codes by email (leave empty in development: codes print in the console) |
+| `AUTH_SECRET` | 32+ random characters for signing sessions |
+| `SIGNIN_PATH` | Private team sign-in link: the page lives at `/s/<SIGNIN_PATH>` (a word of 6+ letters, digits, `-` or `_`) |
 
 ## Useful commands
 
@@ -84,6 +83,7 @@ npm run dev             # http://localhost:3000
 | `npm run db:import -- --file plan.xlsx [--apply]` | Preview or import a planning sheet (also in Admin › Import from Excel) |
 | `npm run db:import -- --undo-last` | Undo the last import |
 | `npm run people -- list \| add \| deactivate` | Manage who can sign in |
+| `NEW_PASSWORD=… npm run people -- set-password --email …` | Set someone's password from the command line (normally done in Admin › People) |
 | `npm run public-link` | Print where the public calendar is |
 | `npm run db:verify-rls` | Prove the database permission rules for every role |
 

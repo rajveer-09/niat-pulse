@@ -39,6 +39,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   "person.reactivate": "Reactivated a person",
   "person.delete": "Deleted a person",
   "person.password_change": "Changed their password",
+  "person.password_set": "Set a person's password",
   "person.super_admin": "Set up the super admin",
   "setting.sundays_off_on": "Made every Sunday a holiday",
   "setting.sundays_off_off": "Made Sundays ordinary days again",

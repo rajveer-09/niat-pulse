@@ -69,6 +69,8 @@ export type Viewer =
       universitySlugs: string[];
       /** Signs in with a password, so the profile menu offers "Change password". */
       hasPassword?: boolean;
+      /** Profile picture ("emoji:…" / "char:…"), or null for the default character. */
+      avatar?: string | null;
     };
 
 /**

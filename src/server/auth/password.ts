@@ -7,19 +7,22 @@ import { type Db, getDb } from "@/server/db/client";
 import { auditLog, people } from "@/server/db/schema";
 
 import type { Identifier } from "./identifier";
-import { LOCK_SECONDS, MAX_WRONG_CODES } from "./otp";
 import { hashPassword, passwordMatches, passwordProblem } from "./password-hash";
 import { hit, lock, lockedUntil, reset } from "./rate-limit";
 
-const MAX_TRIES_PER_IP_PER_HOUR = 30;
+// Generous: a campus network puts many staff behind one address; accounts lock on their own
+const MAX_TRIES_PER_IP_PER_HOUR = 200;
+/** 5 wrong passwords lock the account for 15 minutes. */
+const MAX_WRONG = 5;
+const LOCK_SECONDS = 15 * 60;
 
 export type PasswordSignIn =
   { ok: true; personId: string } | { ok: false; error: "wrong" | "locked" | "too_many" };
 
 /**
- * Sign in with a password (accounts that have one; most people use codes). The same "wrong"
- * reply whether the person doesn't exist, has no password or typed it wrong (§13.2); 5 wrong
- * tries lock the account for 15 minutes, like codes.
+ * Sign in with email and password (an admin sets each person's first password). The same
+ * "wrong" reply whether the person doesn't exist, has no password yet or typed it wrong (§13.2);
+ * 5 wrong tries lock the account for 15 minutes.
  */
 export async function signInWithPassword(
   id: Identifier,
@@ -41,7 +44,7 @@ export async function signInWithPassword(
   const ok = await passwordMatches(password, person?.hash ?? DUMMY_HASH);
   if (!person || !person.hash || !ok) {
     if (person) {
-      const failures = await hit(db, `pw-fail:${person.id}`, LOCK_SECONDS, MAX_WRONG_CODES - 1);
+      const failures = await hit(db, `pw-fail:${person.id}`, LOCK_SECONDS, MAX_WRONG - 1);
       if (!failures.allowed) {
         await lock(db, `pw-lock:${person.id}`, LOCK_SECONDS);
         await db.insert(auditLog).values({ personId: person.id, action: "auth.locked", objectType: "person", objectId: person.id }); // prettier-ignore
@@ -67,7 +70,7 @@ export async function changeOwnPassword(
     .where(eq(people.id, personId))
     .limit(1);
   if (!person?.hash)
-    return { ok: false, error: "Your account signs in with a code, not a password." };
+    return { ok: false, error: "Your account has no password yet. Ask an admin to set one." };
   if (!(await passwordMatches(current, person.hash)))
     return { ok: false, error: "Your current password isn't right." };
   const problem = passwordProblem(next);

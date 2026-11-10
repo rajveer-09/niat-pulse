@@ -8,6 +8,9 @@
  *   npm run people -- deactivate --email asha@college.edu   (signs them out everywhere at once)
  *   npm run people -- activate --email asha@college.edu
  *   npm run people -- demo        one demo person per role, at example.com (never a real address)
+ *   NEW_PASSWORD=… npm run people -- set-password --email asha@college.edu
+ *        sets anyone's password (except the super admin's) and signs them out; for when no admin
+ *        can sign in. Normally admins do this in Admin › People.
  *   NEW_PASSWORD=… npm run people -- super-admin --email x@nxtwave.co.in --name "Full Name"
  *        makes (or upgrades) the super admin, who signs in with this password. Only this owner-level
  *        script can: the app can never create, change or remove a super admin (migration 0008).
@@ -193,12 +196,38 @@ async function superAdmin(email: string, name: string) {
   );
 }
 
+/** Anyone's password except the super admin's (they change their own in the app). */
+async function setPassword(email: string) {
+  const id = parseIdentifier(email);
+  if (!id || id.kind !== "email") throw new Error("set-password needs a valid --email");
+  const password = process.env.NEW_PASSWORD ?? "";
+  const problem = passwordProblem(password);
+  if (problem) throw new Error(`NEW_PASSWORD: ${problem}`);
+  const [person] = await db
+    .select({ id: people.id, role: people.role, name: people.name })
+    .from(people)
+    .where(eq(people.email, id.value));
+  if (!person) throw new Error(`No one with the email ${id.value}`);
+  if (person.role === "super_admin")
+    throw new Error("Use super-admin to change the super admin's password");
+  await db
+    .update(people)
+    .set({ passwordHash: await hashPassword(password) })
+    .where(eq(people.id, person.id));
+  await db.delete(sessions).where(eq(sessions.personId, person.id));
+  await db.insert(auditLog).values({ action: "person.password_set", objectType: "person", objectId: person.id }); // prettier-ignore
+  console.log(`Password set for ${person.name} (${id.value}); they were signed out everywhere`);
+}
+
 async function main() {
   try {
     const cmd = positionals[0] ?? "list";
     if (cmd === "list") await list();
     else if (cmd === "demo") await demo();
-    else if (cmd === "super-admin") {
+    else if (cmd === "set-password") {
+      if (!values.email) throw new Error("set-password needs --email");
+      await setPassword(values.email);
+    } else if (cmd === "super-admin") {
       if (!values.email || !values.name) throw new Error("super-admin needs --email and --name");
       await superAdmin(values.email, values.name);
     } else if (cmd === "add") {

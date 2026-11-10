@@ -52,6 +52,7 @@ async function SignedInGate({ children }: { children: React.ReactNode }) {
         role: person.role,
         universitySlugs: person.universitySlugs,
         hasPassword: person.hasPassword,
+        avatar: person.avatar,
       }}
     >
       <AppShell>{children}</AppShell>

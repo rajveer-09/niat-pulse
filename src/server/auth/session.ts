@@ -26,8 +26,10 @@ export interface CurrentPerson {
   /** The same universities as slugs, for the browser. */
   universitySlugs: string[];
   sessionId: string;
-  /** Signs in with a password (the super admin), so may change it. */
+  /** Has a password set, so may change it. */
   hasPassword: boolean;
+  /** Profile picture ("emoji:…" / "char:…"), or null for the default character. */
+  avatar: string | null;
 }
 
 export async function createSession(personId: string, userAgent: string | null) {
@@ -75,6 +77,7 @@ export const getCurrentPerson = cache(async (): Promise<CurrentPerson | null> =>
       role: people.role,
       email: people.email,
       hasPassword: sql<boolean>`${people.passwordHash} is not null`,
+      avatar: people.avatar,
       universityIds: sql<
         string[]
       >`coalesce(array_agg(${personUniversities.universityId}) filter (where ${personUniversities.universityId} is not null), '{}')`,
@@ -111,6 +114,7 @@ export const getCurrentPerson = cache(async (): Promise<CurrentPerson | null> =>
     universitySlugs: row.universitySlugs,
     sessionId: row.sessionId,
     hasPassword: row.hasPassword,
+    avatar: row.avatar,
   };
 });
 

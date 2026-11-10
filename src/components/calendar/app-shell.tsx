@@ -16,6 +16,7 @@ import {
   Plus,
   Share2,
   ShieldCheck,
+  Smile,
   Sun,
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -24,6 +25,7 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useMemo, useState } from "react";
 
 import { signOutAction } from "@/app/signin/actions";
+import { PersonAvatar } from "@/components/avatar";
 import { NiatMark, Wordmark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { m, SPRING } from "@/components/motion";
@@ -69,26 +71,21 @@ const SIGNED_IN_TABS = [
   { path: "/attention", label: "Needs attention" },
 ];
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
-}
-
 const glassIcon =
   "glass grid size-9 place-items-center rounded-full transition-colors hover:bg-overlay/20";
 
 /** §5.2 profile menu. My universities and notification preferences arrive in later phases. */
 function ProfileMenu({
+  id,
+  avatar,
   name,
   role,
   adminHref,
   importHref,
   hasPassword,
 }: {
+  id: string;
+  avatar?: string | null;
   name: string;
   role: keyof typeof ROLE_LABELS;
   /** Ops managers and admins: the admin panel and its import screen (§12). */
@@ -100,15 +97,18 @@ function ProfileMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Account: ${name}`}
-        className="grid size-9 place-items-center rounded-full bg-ink text-[0.75rem] font-bold text-canvas ring-2 ring-overlay/15 transition-opacity hover:opacity-90"
+        className="grid size-9 place-items-center rounded-full ring-2 ring-overlay/15 transition-opacity hover:opacity-90"
       >
-        {initials(name)}
+        <PersonAvatar avatar={avatar} id={id} name="" className="size-9 text-[1rem]" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex flex-col py-2">
-            <span className="text-body font-medium text-ink">{name}</span>
-            <span className="text-small font-normal text-ink-2">{ROLE_LABELS[role]}</span>
+          <DropdownMenuLabel className="flex items-center gap-2.5 py-2">
+            <PersonAvatar avatar={avatar} id={id} name="" className="size-10 text-[1.15rem]" />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-body font-medium text-ink">{name}</span>
+              <span className="text-small font-normal text-ink-2">{ROLE_LABELS[role]}</span>
+            </span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
@@ -127,14 +127,15 @@ function ProfileMenu({
             <DropdownMenuSeparator />
           </>
         )}
+        <DropdownMenuItem render={<Link href="/app/account" />}>
+          <Smile aria-hidden /> Your profile picture
+        </DropdownMenuItem>
         {hasPassword && (
-          <>
-            <DropdownMenuItem render={<Link href="/app/account/password" />}>
-              <KeyRound aria-hidden /> Change password
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-          </>
+          <DropdownMenuItem render={<Link href="/app/account/password" />}>
+            <KeyRound aria-hidden /> Change password
+          </DropdownMenuItem>
         )}
+        <DropdownMenuSeparator />
         <form action={signOutAction}>
           <DropdownMenuItem nativeButton render={<button type="submit" className="w-full" />}>
             <LogOut aria-hidden /> Sign out
@@ -330,6 +331,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <ShareMenu />
             {viewer.kind === "person" ? (
               <ProfileMenu
+                id={viewer.id}
+                avatar={viewer.avatar}
                 name={viewer.name}
                 role={viewer.role}
                 adminHref={adminSections(actor).length > 0 ? `${basePath}/admin` : null}

@@ -34,6 +34,10 @@ export interface AdminPerson {
   whatsapp: string | null;
   canSignIn: boolean;
   receivesMessages: boolean;
+  /** Whether a password is set (never the password or its hash). */
+  hasPassword: boolean;
+  /** Profile picture ("emoji:…" / "char:…"), or null for the default character. */
+  avatar: string | null;
   active: boolean;
   lastActiveAt: string | null;
   universityIds: string[];
@@ -82,6 +86,8 @@ export async function getPeopleAdmin(): Promise<AdminPerson[]> {
     whatsapp: p.whatsapp,
     canSignIn: p.canSignIn,
     receivesMessages: p.receivesMessages,
+    hasPassword: p.passwordHash !== null,
+    avatar: p.avatar,
     active: p.active,
     lastActiveAt: p.lastActiveAt?.toISOString() ?? null,
     universityIds: byPerson.get(p.id) ?? [],

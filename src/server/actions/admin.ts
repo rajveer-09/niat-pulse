@@ -16,6 +16,7 @@ import {
 } from "@/domain/permissions";
 import { normaliseName } from "@/domain/text";
 import type { Category } from "@/domain/types";
+import { hashPassword, passwordProblem } from "@/server/auth/password-hash";
 import { hit } from "@/server/auth/rate-limit";
 import { getCurrentPerson } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
@@ -110,6 +111,8 @@ export interface PersonInput {
   canSignIn: boolean;
   receivesMessages: boolean;
   universityIds: string[];
+  /** Only when adding someone who can sign in; later changes go through setPersonPassword. */
+  password?: string;
 }
 
 /** "98765 43210" → "+919876543210"; already-international numbers stay as typed. */
@@ -138,8 +141,14 @@ export async function savePerson(input: PersonInput): Promise<AdminResult<{ id: 
   const whatsapp = normaliseWhatsapp(input.whatsapp);
   if (whatsapp && !/^\+[1-9]\d{7,14}$/.test(whatsapp))
     return fail("That WhatsApp number doesn't look right.");
-  if (input.canSignIn && !email && !whatsapp)
-    return fail("Add an email or WhatsApp number so they can sign in.");
+  // People sign in with their email and a password an admin sets
+  if (input.canSignIn && !email) return fail("Add an email so they can sign in.");
+  let passwordHash: string | undefined;
+  if (!input.id && input.canSignIn) {
+    const problem = passwordProblem(input.password ?? "");
+    if (problem) return fail(`Password: ${problem}`);
+    passwordHash = await hashPassword(input.password!);
+  }
   const universityIds = [...new Set(input.universityIds.filter((u) => UUID.test(u)))];
   if (input.role === "campus_contact" && universityIds.length === 0)
     return fail("A campus contact needs at least one university.");
@@ -160,7 +169,10 @@ export async function savePerson(input: PersonInput): Promise<AdminResult<{ id: 
       if (personId) {
         await tx.update(people).set(values).where(eq(people.id, personId));
       } else {
-        [{ id: personId }] = await tx.insert(people).values(values).returning({ id: people.id });
+        [{ id: personId }] = await tx
+          .insert(people)
+          .values({ ...values, passwordHash })
+          .returning({ id: people.id });
       }
       await tx.delete(personUniversities).where(eq(personUniversities.personId, personId!));
       if (input.role !== "leadership" && universityIds.length)
@@ -182,6 +194,27 @@ export async function savePerson(input: PersonInput): Promise<AdminResult<{ id: 
     console.error("[admin] savePerson", err);
     return fail("Couldn't save. Nothing was changed.");
   }
+}
+
+/**
+ * Set or reset someone's password (they're told it by the admin, and can change it later at
+ * Account › Change password). Signs them out everywhere, unless it's your own. Never logged.
+ */
+export async function setPersonPassword(id: string, password: string): Promise<AdminResult> {
+  const g = await gate("people");
+  if ("error" in g) return fail(g.error);
+  const t = await personFor(g.actor, id, "edit");
+  if ("error" in t) return fail(t.error!);
+  const problem = passwordProblem(password);
+  if (problem) return fail(problem);
+  const hash = await hashPassword(password);
+  await withPerson(g.actor, async (tx) => {
+    await tx.update(people).set({ passwordHash: hash }).where(eq(people.id, id));
+    if (id !== g.actor.id) await tx.delete(sessions).where(eq(sessions.personId, id));
+    await audit(tx, g.actor, "person.password_set", "person", id, null);
+  });
+  changed();
+  return { ok: true };
 }
 
 /** Deactivating someone signs them out everywhere at once (§12). */
