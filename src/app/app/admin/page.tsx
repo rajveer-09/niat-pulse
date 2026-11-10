@@ -43,7 +43,7 @@ async function AdminOverview() {
     { key: "universities", href: "/app/admin/universities", label: "Universities", value: `${o.activeUniversities}`, detail: `active of ${o.universities}` },
     { key: "import", href: "/app/admin/import", label: "Imports", value: `${o.imports}`, detail: o.lastImport ? `last ${when(o.lastImport)}` : "none yet" },
     { key: "categories", href: "/app/admin/categories", label: "Category words", value: `${o.keywords}`, detail: "decide each event's type" },
-    { key: "public_link", href: "/app/admin/public-link", label: "Public link", value: o.publicLink ? "On" : "Off", detail: o.publicLink ? "anyone with the link can view" : "the public calendar is hidden" },
+    { key: "public_link", href: "/app/admin/public-link", label: "Public calendar", value: o.publicLink ? "On" : "Off", detail: o.publicLink ? "anyone can view it at the site address" : "the public calendar is hidden" },
   ].filter((t) => allowed.includes(t.key)); // prettier-ignore
 
   return (

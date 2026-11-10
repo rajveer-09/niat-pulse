@@ -33,7 +33,7 @@ export const ADMIN_SECTIONS: {
   { key: "universities", href: "/app/admin/universities", label: "Universities", hint: "Names, spellings, batches, working days", icon: University },
   { key: "import", href: "/app/admin/import", label: "Import from Excel", hint: "Bring in the campus plan sheets", icon: FileSpreadsheet },
   { key: "categories", href: "/app/admin/categories", label: "Categories", hint: "Words that decide an event's type", icon: Tags },
-  { key: "public_link", href: "/app/admin/public-link", label: "Public link", hint: "Turn the public calendar on or off", icon: Globe },
+  { key: "public_link", href: "/app/admin/public-link", label: "Public calendar", hint: "On or off, and the team sign-in link", icon: Globe },
   { key: "audit", href: "/app/admin/audit", label: "Audit log", hint: "Every change, who made it and when", icon: History },
 ]; // prettier-ignore
 

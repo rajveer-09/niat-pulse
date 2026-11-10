@@ -1,5 +1,5 @@
 // NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
-/** Prints the public calendar link (§13.1). Run: npm run public-link [-- --base https://example.com] */
+/** Prints where the public calendar is. Run: npm run public-link [-- --base https://example.com] */
 import "./load-env";
 
 import { parseArgs } from "node:util";
@@ -20,8 +20,8 @@ async function main() {
       .select({ value: settings.value })
       .from(settings)
       .where(eq(settings.key, "public_link_token"));
-    if (!row) console.log("No public link yet. Run: npm run db:seed");
-    else console.log(`${values.base}/c/${row.value as string}`);
+    void row;
+    console.log(`${values.base}/  (the public calendar is at the site's own address)`);
   } finally {
     await db.$client.end();
   }

@@ -9,6 +9,7 @@ import { signInSecret } from "@/server/auth/signin-path";
  * - /s/<SIGNIN_PATH> shows the sign-in page; /signin itself is "not found" once that's set
  * - /app without a session cookie → "not found" (not a redirect to sign in)
  * - / with a session cookie → the signed-in app
+ * - /c/<old share link>/… → the same page at the plain address (the calendar is at the site root)
  */
 const SESSION_COOKIE = "cap_session"; // keep in sync with server/auth/session.ts
 
@@ -21,6 +22,12 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const secret = signInSecret();
 
+  // Old share links still work: /c/<token>/month?uni=x → /month?uni=x
+  if (pathname.startsWith("/c/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.replace(/^\/c\/[^/]+/, "") || "/";
+    return NextResponse.redirect(url, 308);
+  }
   if (pathname.startsWith("/s/")) {
     if (!secret || pathname !== `/s/${secret}`) return notFound(request);
     const url = request.nextUrl.clone();
@@ -38,5 +45,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/app/:path*", "/signin", "/s/:path*"],
+  matcher: ["/", "/app/:path*", "/signin", "/s/:path*", "/c/:path*"],
 };

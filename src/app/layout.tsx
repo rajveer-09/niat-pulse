@@ -31,7 +31,8 @@ export const metadata: Metadata = {
   creator: "Rajveer Sharma",
   publisher: "NxtWave",
   applicationName: "NIAT Pulse",
-  // §13.1 / §13.4: never indexed. Also sent as an X-Robots-Tag header (next.config.ts).
+  // Not listed by default; the public calendar's layout (app/(public)) opts in. The team app,
+  // sign-in and the API also send an X-Robots-Tag header (next.config.ts).
   robots: {
     index: false,
     follow: false,

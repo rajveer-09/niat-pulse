@@ -65,6 +65,11 @@ export async function checkPublicAccess(token: string): Promise<PublicAccess> {
   return s.enabled ? "ok" : "off";
 }
 
+/** Whether the public calendar is switched on (Admin › Public link), for the site-root pages. */
+export async function isPublicViewOn(): Promise<boolean> {
+  return (await getPublicSettings()).enabled;
+}
+
 /** The current public link token, for the developer landing page and scripts only. */
 export async function getPublicLinkToken(): Promise<string | null> {
   return (await getPublicSettings()).token;

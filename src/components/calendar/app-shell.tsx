@@ -155,7 +155,7 @@ function ShareMenu() {
   const [copied, setCopied] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
   const [card, setCard] = useState<ShareCardImage | null>(null);
-  const { today, data, universityName, basePath } = useCalendar();
+  const { today, data, universityName } = useCalendar();
   const { filters } = useFilters();
   const events = useFilteredEvents();
 
@@ -171,10 +171,8 @@ function ShareMenu() {
       totalCampuses: data.universities.length,
       horizonEnd: data.horizon.end,
     });
-    // The public link is worth printing; the signed-in /app address isn't (it needs sign-in)
-    const link = basePath.startsWith("/c/")
-      ? `${window.location.host}${window.location.pathname}`
-      : window.location.host;
+    // The site's own address: that's where everyone opens the calendar
+    const link = window.location.host;
     const { renderShareCard } = await import("./share-card");
     const canvas = await renderShareCard(model, link);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
@@ -241,7 +239,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const TABS = signedIn ? SIGNED_IN_TABS : PUBLIC_TABS;
   const href = useTabHref();
   const pathname = usePathname();
-  const rest = pathname.slice(basePath.length) || "";
+  // "/" at the site root is the Today tab, like "" under /c/<token> or /app
+  const rest = pathname.slice(basePath.length).replace(/^\/$/, "");
   // University pages belong to the University-wise tab
   const current = rest.startsWith("/universities") ? "/universities" : rest;
   // Signing in from a public page comes back to the same page and filters (§11).

@@ -24,10 +24,10 @@ NIAT runs academic and campus activities at 45 partner universities. NIAT Pulse 
 
 | For | What they get |
 |---|---|
-| **Students and visitors** | A public link: today, the week, the month and all events. Students pick their campus once and get their own home with exams, holidays and a countdown. |
+| **Students and visitors** | The site itself, no sign-in: today, the week, the month and all events. Students pick their campus once and get their own home with exams, holidays and a countdown. |
 | **Campus teams** | Add and update events, mark what happened, add dates when they're fixed, and undo any status later. |
 | **Leadership and ops** | University-wise planning health, Needs attention (late, didn't happen, not planned), analytics and Excel export. |
-| **Admins** | People and roles, universities and batches, category words, the public link, Excel import with undo, the audit log, and a "Sundays are holidays" switch. |
+| **Admins** | People and roles, universities and batches, category words, the public calendar on/off switch, Excel import with undo, the audit log, and a "Sundays are holidays" switch. |
 
 ## Screens
 
@@ -37,7 +37,7 @@ NIAT runs academic and campus activities at 45 partner universities. NIAT Pulse 
 - **Events** · the full list with filters, bulk "Mark done" and Excel export
 - **University-wise** · academic, activity and holiday counts per batch, for a month or the next 3 months
 - **Needs attention** · late confirmations, didn't-happen items and gaps in planning
-- **Admin panel** · people, universities, categories, import, public link, analytics and audit log
+- **Admin panel** · people, universities, categories, import, public calendar, analytics and audit log
 
 Light and dark themes, phone-first layouts, and built for keyboard and screen-reader use.
 
@@ -84,14 +84,14 @@ npm run dev             # http://localhost:3000
 | `npm run db:import -- --file plan.xlsx [--apply]` | Preview or import a planning sheet (also in Admin › Import from Excel) |
 | `npm run db:import -- --undo-last` | Undo the last import |
 | `npm run people -- list \| add \| deactivate` | Manage who can sign in |
-| `npm run public-link` | Print the public calendar link |
+| `npm run public-link` | Print where the public calendar is |
 | `npm run db:verify-rls` | Prove the database permission rules for every role |
 
 ## Project layout
 
 ```
 src/
-  app/                  routes: public link (/c), team app (/app), admin panel, sign-in
+  app/                  routes: public calendar (/, /day, /month, /events), team app (/app), admin, sign-in
   components/calendar/  screens, banners, cards, drawer, editors
   components/admin/     admin panel sections
   domain/               business rules as pure functions (dates, status, health, permissions)
@@ -103,7 +103,8 @@ scripts/                setup, seeding, import and maintenance
 
 ## Security in short
 
-- The public link only ever receives public data: no remarks, reasons or contact details.
+- The public calendar only ever receives public data: no remarks, reasons or contact details.
+- Search engines may list the public calendar; the team app and sign-in are never listed.
 - Every change is checked on the server and runs under the person's own database role.
 - The team sign-in page is private; team pages show "not found" to everyone else.
 - Every change is kept in an append-only audit log.

@@ -1,25 +1,26 @@
 // NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
 "use client";
 
-import { Check, Copy, ExternalLink, RefreshCw } from "lucide-react";
+import { Check, Copy, ExternalLink } from "lucide-react";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
 
-import { newPublicLink, setPublicView } from "@/server/actions/admin";
+import { setPublicView } from "@/server/actions/admin";
 
 import { AdminHeading } from "./admin-frame";
 import { Switch } from "./people-admin";
 
 const noop = () => () => {};
 
-/** §13.1 The public link: on or off, copy it, or replace it so the old one stops working. */
+/**
+ * The public calendar: everyone opens it at the site's own address (no special link). Admins can
+ * switch it off, and copy the team's private sign-in link.
+ */
 export function PublicLinkAdmin({
   enabled,
-  token,
   signInPath,
 }: {
   enabled: boolean;
-  token: string | null;
   /** The team's private sign-in page (/s/<SIGNIN_PATH>), or "/signin" when none is set. */
   signInPath: string;
 }) {
@@ -31,37 +32,22 @@ export function PublicLinkAdmin({
     () => window.location.origin,
     () => "",
   );
-  const url = token ? `${origin}/c/${token}` : null;
+  const url = origin ? `${origin}/` : "";
 
   const toggle = (on: boolean) =>
     start(async () => {
       const r = await setPublicView(on);
       if (!r.ok) return void toast.error(r.error);
-      toast.success(on ? "The public link works again" : "The public link is off");
+      toast.success(on ? "The public calendar is open again" : "The public calendar is off");
     });
-
-  const rotate = () => {
-    if (
-      !window.confirm(
-        "Get a new link? The current link stops working straight away, for everyone who has it.",
-      )
-    )
-      return;
-    start(async () => {
-      const r = await newPublicLink();
-      if (!r.ok) return void toast.error(r.error);
-      toast.success("New link ready. Share it again with the people who need it.");
-    });
-  };
 
   const copy = async () => {
-    if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast.error("Couldn't copy. Select the link and copy it.");
+      toast.error("Couldn't copy. Select the address and copy it.");
     }
   };
 
@@ -78,74 +64,60 @@ export function PublicLinkAdmin({
 
   return (
     <>
-      <AdminHeading eyebrow="Public link" title="The calendar anyone can open">
-        Anyone with the link sees events, dates and statuses. Remarks, reasons and contact details
-        never appear there.
+      <AdminHeading eyebrow="Public calendar" title="The calendar anyone can open">
+        Everyone sees events, dates and statuses at the site&apos;s own address. Remarks, reasons,
+        contact details and heads-up notes never appear there.
       </AdminHeading>
 
-      <div className="flex flex-col gap-4 rounded-[20px] border bg-surface p-4 sm:p-6">
-        <Switch label="Public link is on" checked={enabled} onChange={(v) => toggle(v)} />
+      <div
+        className={
+          "flex flex-col gap-4 rounded-[20px] border bg-surface p-4 sm:p-6" +
+          (pending ? " opacity-70" : "")
+        }
+      >
+        <Switch label="Public calendar is on" checked={enabled} onChange={(v) => toggle(v)} />
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-small font-semibold text-ink-2">The link</span>
-          {url ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <output
-                aria-label="Public link"
-                className={
-                  "min-w-0 flex-1 basis-72 truncate rounded-xl border border-overlay/12 bg-overlay/[.04] px-3.5 py-3 font-mono text-small " +
-                  (enabled ? "text-ink" : "text-ink-3 line-through")
-                }
-              >
-                {url}
-              </output>
-              <button
-                type="button"
-                onClick={copy}
-                className="inline-flex h-11 items-center gap-2 rounded-full border border-overlay/12 px-4 font-semibold hover:bg-overlay/[.06]"
-              >
-                {copied ? (
-                  <Check aria-hidden className="size-4 text-[#86EFAC]" />
-                ) : (
-                  <Copy aria-hidden className="size-4" />
-                )}
-                {copied ? "Copied" : "Copy"}
-              </button>
-              {enabled && (
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-overlay/12 px-4 font-semibold text-ink no-underline hover:bg-overlay/[.06]"
-                >
-                  <ExternalLink aria-hidden className="size-4" /> Open
-                </a>
+          <span className="text-small font-semibold text-ink-2">The address to share</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <output
+              aria-label="Public calendar address"
+              className={
+                "min-w-0 flex-1 basis-72 truncate rounded-xl border border-overlay/12 bg-overlay/[.04] px-3.5 py-3 font-mono text-small " +
+                (enabled ? "text-ink" : "text-ink-3 line-through")
+              }
+            >
+              {url}
+            </output>
+            <button
+              type="button"
+              onClick={copy}
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-overlay/12 px-4 font-semibold hover:bg-overlay/[.06]"
+            >
+              {copied ? (
+                <Check aria-hidden className="size-4 text-status-green" />
+              ) : (
+                <Copy aria-hidden className="size-4" />
               )}
-            </div>
-          ) : (
-            <p className="text-ink-3">No link yet. Get one below.</p>
-          )}
+              {copied ? "Copied" : "Copy"}
+            </button>
+            {enabled && (
+              <a
+                href="/"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-11 items-center gap-2 rounded-full border border-overlay/12 px-4 font-semibold text-ink no-underline hover:bg-overlay/[.06]"
+              >
+                <ExternalLink aria-hidden className="size-4" /> Open
+              </a>
+            )}
+          </div>
           {!enabled && (
             <p className="text-small text-ink-3">
-              While it&apos;s off, the link shows a short &ldquo;not available&rdquo; page.
+              While it&apos;s off, the site shows a short &ldquo;not available&rdquo; page to
+              everyone who isn&apos;t signed in.
             </p>
           )}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-overlay/[.06] pt-4">
-          <p className="max-w-xl text-small text-ink-2">
-            Shared it with the wrong person? A new link replaces this one; the old one stops working
-            at once.
-          </p>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={rotate}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-[#F43F5E]/45 px-4 font-semibold text-[#BE123C] hover:bg-[#F43F5E]/10 disabled:opacity-60 dark:text-[#FDA4AF]"
-          >
-            <RefreshCw aria-hidden className="size-4" />{" "}
-            {token ? "Get a new link" : "Create a link"}
-          </button>
         </div>
       </div>
 

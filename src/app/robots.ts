@@ -1,7 +1,12 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
 import type { MetadataRoute } from "next";
 
-// §13.4: robots.txt disallows everything. The public link is shared by hand, never indexed.
+import { siteUrl } from "./site-url";
+
+// The public calendar may be listed; the team app, sign-in and the API never are
 export default function robots(): MetadataRoute.Robots {
-  return { rules: { userAgent: "*", disallow: "/" } };
+  return {
+    rules: { userAgent: "*", allow: "/", disallow: ["/app", "/s/", "/signin", "/api/"] },
+    sitemap: `${siteUrl()}/sitemap.xml`,
+  };
 }

@@ -37,7 +37,7 @@ interface CalendarContextValue {
   data: CalendarData;
   /** Today in IST, from the server, so server and browser agree. */
   today: DateStr;
-  /** "/c/<token>" for the public link. */
+  /** "" for the public calendar at the site root, "/app" for the team app. */
   basePath: string;
   universityName: (slug: string) => string;
   universityBySlug: Map<string, PublicUniversity>;
@@ -207,7 +207,8 @@ export function useTabHref() {
         else next.set(k, v);
       }
       const qs = next.toString();
-      return `${basePath}${path}${qs ? `?${qs}` : ""}`;
+      // At the site root the Today tab is "/", not an empty link
+      return `${basePath}${path || (basePath ? "" : "/")}${qs ? `?${qs}` : ""}`;
     },
     [basePath, params],
   );
