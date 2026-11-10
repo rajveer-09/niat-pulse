@@ -2,7 +2,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import localFont from "next/font/local";
-import Script from "next/script";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 
 import { MotionProvider } from "@/components/motion";
@@ -56,10 +55,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${inter.variable} ${satoshi.variable} h-full antialiased`}
     >
+      <head>
+        {/* Runs while the page is still being read, before anything is drawn, so a saved light
+            theme never flashes dark (next/script ran it too late). A fixed string from
+            features/theme.ts, never user text. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body className="flex min-h-full flex-col">
-        <Script id="theme-boot" strategy="beforeInteractive">
-          {THEME_BOOT}
-        </Script>
         <MotionProvider>
           <NuqsAdapter>{children}</NuqsAdapter>
         </MotionProvider>

@@ -27,13 +27,20 @@ export function CalendarSkeleton() {
     <div className="flex min-h-dvh flex-col" aria-busy="true" aria-label="Loading NIAT Pulse">
       <div className="bg-nav">
         <div className="mx-auto flex max-w-[1360px] items-center gap-3 px-4 py-2.5 sm:px-6">
-          <NiatMark size={28} />
-          <span className="font-heading font-black text-white">NIAT Pulse</span>
+          {/* The same tile and name as the real top bar, so nothing changes colour on arrival */}
+          <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-[#BE123C]">
+            <NiatMark size={17} />
+          </span>
+          <span className="font-heading text-[1.0625rem] font-black tracking-[-0.02em] text-ink">
+            NIAT <span className="text-[#BE123C] dark:text-[#FB7185]">Pulse</span>
+          </span>
           <span className="ml-auto h-10 w-24 rounded-xl bg-overlay/10" />
         </div>
       </div>
       <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-4 px-4 pt-4 sm:px-6">
-        <div className="h-56 rounded-3xl bg-hero opacity-90" />
+        {/* The banner's own background in each theme (white in light, the crimson tint in dark),
+            so a reload never flashes a white box in dark mode */}
+        <div className="h-56 rounded-3xl bg-hero dark:bg-banner-live" />
         <Skeleton className="h-14 rounded-2xl" />
         <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (

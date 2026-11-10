@@ -921,7 +921,7 @@ export function Editors() {
           side="right"
           className="w-full gap-0 bg-background data-[side=right]:w-full data-[side=right]:sm:max-w-[560px] [&>[data-slot=sheet-close]]:text-ink-2 [&>[data-slot=sheet-close]]:hover:bg-overlay/15"
         >
-          <SheetHeader className="on-dark relative overflow-hidden bg-hero p-5 pr-12">
+          <SheetHeader className="on-dark relative overflow-hidden bg-hero p-5 pr-12 dark:bg-banner-live">
             <span
               aria-hidden
               className="pointer-events-none absolute -top-1/2 left-[62%] h-[200%] w-0.5 rotate-[18deg] bg-gradient-to-b from-overlay/0 via-overlay/30 to-overlay/0"
