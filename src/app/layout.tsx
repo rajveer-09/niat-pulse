@@ -1,0 +1,69 @@
+// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import localFont from "next/font/local";
+import Script from "next/script";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
+
+import { MotionProvider } from "@/components/motion";
+import { Toaster } from "@/components/ui/toaster";
+import { DEFAULT_THEME, THEME_BOOT } from "@/features/theme";
+
+import "./globals.css";
+
+// Two families: Satoshi (headlines, headings, numbers) and Inter (interface text).
+// All self-hosted by next/font, so the CSP keeps font-src 'self'.
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+const satoshi = localFont({
+  variable: "--font-satoshi",
+  display: "swap",
+  src: [
+    { path: "./fonts/Satoshi-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/Satoshi-700.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/Satoshi-900.woff2", weight: "900", style: "normal" },
+  ],
+});
+
+export const metadata: Metadata = {
+  title: { default: "NIAT Pulse", template: "%s · NIAT Pulse" },
+  description: "Every campus, every day: one activity calendar for all NIAT campuses.",
+  authors: [{ name: "Rajveer Sharma" }],
+  creator: "Rajveer Sharma",
+  publisher: "NxtWave",
+  applicationName: "NIAT Pulse",
+  // §13.1 / §13.4: never indexed. Also sent as an X-Robots-Tag header (next.config.ts).
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: { index: false, follow: false, noimageindex: true },
+  },
+  referrer: "strict-origin-when-cross-origin",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0B0A0B", // dark is the default theme
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    // Dark by default; THEME_BOOT applies a saved light/dark choice before the first paint, so
+    // the attribute can differ from the server's (hence suppressHydrationWarning on <html> only)
+    <html
+      lang="en-IN"
+      data-theme={DEFAULT_THEME}
+      suppressHydrationWarning
+      className={`${inter.variable} ${satoshi.variable} h-full antialiased`}
+    >
+      <body className="flex min-h-full flex-col">
+        <Script id="theme-boot" strategy="beforeInteractive">
+          {THEME_BOOT}
+        </Script>
+        <MotionProvider>
+          <NuqsAdapter>{children}</NuqsAdapter>
+        </MotionProvider>
+        <Toaster />
+      </body>
+    </html>
+  );
+}

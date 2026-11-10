@@ -1,0 +1,46 @@
+// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+import { z } from "zod";
+
+/**
+ * Server-side environment, validated with zod on first use (not at import time, so `next build`
+ * and tooling don't need secrets). Never import this from a Client Component.
+ *
+ * Error messages name the missing variable but never print its value.
+ */
+const serverEnvSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  /** Neon pooled connection: used by the running app. */
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "must be a postgres:// connection string"),
+  /** Neon direct connection: used by migrations (drizzle-kit). Optional at runtime. */
+  DATABASE_URL_UNPOOLED: z
+    .string()
+    .regex(/^postgres(ql)?:\/\//, "must be a postgres:// connection string")
+    .optional(),
+  /** Signs sign-in codes and session tokens (§13.2). */
+  AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
+  /** Resend API key for sign-in emails. Empty in development: codes print to the server console. */
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().optional(),
+  /** The private sign-in link is /s/<this> (server/auth/signin-path.ts); /signin is then hidden. */
+  SIGNIN_PATH: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{16,}$/, "letters, digits, - and _ only, at least 16")
+    .optional(),
+});
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+let cached: ServerEnv | undefined;
+
+export function serverEnv(): ServerEnv {
+  if (!cached) {
+    const parsed = serverEnvSchema.safeParse(process.env);
+    if (!parsed.success) {
+      throw new Error(
+        `Invalid server environment variables (see .env.example):\n${z.prettifyError(parsed.error)}`,
+      );
+    }
+    cached = parsed.data;
+  }
+  return cached;
+}
