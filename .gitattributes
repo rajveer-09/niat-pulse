@@ -1,0 +1,5 @@
+# Keep LF line endings everywhere (the formatter and CI expect them), on every OS
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.woff2 binary

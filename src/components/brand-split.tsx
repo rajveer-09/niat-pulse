@@ -5,7 +5,7 @@ import { NiatLogo } from "./brand";
 
 /**
  * Split screen for sign-in, the landing page and link problems (UI_REVAMP_PLAN.md §3):
- * the maroon brand panel on one side, the content on the other. On phones the panel is a band on top.
+ * the brand panel (white in light mode, the crimson tint in dark) on one side, the content on the other. On phones the panel is a band on top.
  */
 export function BrandSplit({
   children,
@@ -16,10 +16,10 @@ export function BrandSplit({
 }) {
   return (
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <section className="on-dark relative flex flex-col justify-between overflow-hidden bg-hero px-6 pt-6 pb-8 sm:px-10 lg:min-h-dvh lg:py-10">
+      <section className="relative flex flex-col justify-between overflow-hidden bg-hero px-6 pt-6 pb-8 sm:px-10 lg:min-h-dvh lg:py-10 dark:bg-banner-live">
         <span
           aria-hidden
-          className="pointer-events-none absolute -top-1/3 left-[45%] h-[170%] w-0.5 rotate-[18deg] bg-gradient-to-b from-overlay/0 via-overlay/30 to-overlay/0"
+          className="pointer-events-none absolute -top-1/3 left-[45%] h-[170%] w-0.5 rotate-[18deg] bg-gradient-to-b from-overlay/0 via-overlay/15 to-overlay/0"
         />
         <span
           aria-hidden
@@ -37,7 +37,7 @@ export function BrandSplit({
           ))}
         </svg>
         <div className="relative">
-          <NiatLogo height={46} />
+          <NiatLogo height={46} className="text-[#BE123C] dark:text-white" />
         </div>
         <div className="relative mt-10 lg:mt-0">
           <p className="animate-rise text-small font-semibold tracking-[0.14em] text-gold-soft uppercase">
@@ -50,7 +50,7 @@ export function BrandSplit({
             {headline}
           </p>
           <ul
-            className="mt-6 hidden max-w-md animate-rise flex-col gap-2.5 text-white/85 lg:flex"
+            className="mt-6 hidden max-w-md animate-rise flex-col gap-2.5 text-ink-2 lg:flex"
             style={{ animationDelay: "140ms" }}
           >
             <li>· What&apos;s happening today across every campus</li>
@@ -58,7 +58,7 @@ export function BrandSplit({
             <li>· One place to plan, confirm and follow up</li>
           </ul>
         </div>
-        <p className="relative mt-8 hidden text-small text-white/55 lg:block">
+        <p className="relative mt-8 hidden text-small text-ink-3 lg:block">
           NIAT is an upskilling programme with partner universities across India.
         </p>
       </section>
