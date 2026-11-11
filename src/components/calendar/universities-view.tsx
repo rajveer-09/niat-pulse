@@ -187,20 +187,24 @@ function NeedsCard({
           {row.name}: academic items, activities and holidays per batch in {periodName}
         </caption>
         <thead>
-          <tr className="text-[0.6875rem] font-semibold tracking-[0.1em] text-ink-3 uppercase">
+          <tr className="text-[0.6875rem] font-semibold tracking-[0.1em] text-ink-3 uppercase max-sm:tracking-[0.04em]">
             <th scope="col" className="px-4 pt-2.5 pb-1 font-semibold">
               Batch
             </th>
-            <th scope="col" className="px-2 pt-2.5 pb-1 text-right font-semibold">
+            <th scope="col" className="px-2 pt-2.5 pb-1 text-right font-semibold max-sm:px-1.5">
               Academic
             </th>
-            <th scope="col" className="px-2 pt-2.5 pb-1 text-right font-semibold">
+            <th scope="col" className="px-2 pt-2.5 pb-1 text-right font-semibold max-sm:px-1.5">
               Activities
             </th>
-            <th scope="col" className="px-2 pt-2.5 pb-1 text-right font-semibold">
+            <th
+              scope="col"
+              className="px-2 pt-2.5 pb-1 text-right font-semibold max-sm:px-1.5 max-sm:pr-4"
+            >
               Holidays
             </th>
-            <th scope="col" className="px-4 pt-2.5 pb-1 text-right font-semibold">
+            {/* Phones: the status sits under the batch year instead (user, 11 Nov 2026) */}
+            <th scope="col" className="px-4 pt-2.5 pb-1 text-right font-semibold max-sm:hidden">
               <span className="sr-only">Status</span>
             </th>
           </tr>
@@ -212,6 +216,9 @@ function NeedsCard({
               <tr key={b.batch} className="border-t border-overlay/[.05]">
                 <th scope="row" className="px-4 py-2.5 font-semibold">
                   {b.batch}
+                  <span className="mt-0.5 block text-[0.75rem] font-normal sm:hidden">
+                    <HealthWord health={b.health} />
+                  </span>
                 </th>
                 <td className="px-2 py-2.5 text-right font-heading text-[1.125rem] font-black tabular-nums">
                   {c.academic}
@@ -220,10 +227,10 @@ function NeedsCard({
                   {c.activities}
                 </td>
                 {/* Holidays don't count towards planned; quieter so they don't read as a gap */}
-                <td className="px-2 py-2.5 text-right font-heading text-[1.125rem] font-bold text-ink-3 tabular-nums">
+                <td className="px-2 py-2.5 text-right font-heading text-[1.125rem] font-bold text-ink-3 tabular-nums max-sm:pr-4">
                   {c.holidays}
                 </td>
-                <td className="px-4 py-2.5 text-right">
+                <td className="px-4 py-2.5 text-right max-sm:hidden">
                   <HealthWord health={b.health} />
                 </td>
               </tr>
