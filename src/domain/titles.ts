@@ -41,6 +41,7 @@ const ABBREVIATIONS = new Set([
   "KT",
   "GRIT",
   "SIH",
+  "NIDAR",
   "SPI",
   "NSS",
   "NCC",

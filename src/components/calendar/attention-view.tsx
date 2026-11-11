@@ -221,12 +221,12 @@ export function AttentionView() {
     data.notes.length;
   // Heads-up notes (external events, dates not fixed): their one home (user, 11 Nov 2026)
   const noteRows = data.notes.map((n) => (
-    <li key={`note-${n.id}`} className="px-4 py-3">
+    <li key={`note-${n.id}`} className="relative py-3.5 pr-4 pl-16">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <p className="flex-1">
           <CalendarClock
             aria-hidden
-            className="mr-3 inline size-[1.125rem] align-[-3px] text-status-amber"
+            className="absolute top-4 left-4 size-[1.125rem] text-status-amber"
           />
           <span className="mr-2 inline-flex items-center rounded-full bg-status-amber-bg px-2 py-0.5 align-[1px] text-[0.75rem] font-semibold text-status-amber-fg">
             Heads-up
@@ -448,12 +448,12 @@ export function AttentionView() {
           ...a.datesNotFixed.map((g) => {
             const single = g.events.length === 1 ? g.events[0] : null;
             return (
-              <li key={g.title} className="px-4 py-3">
+              <li key={g.title} className="relative py-3.5 pr-4 pl-16">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <p className="flex-1">
                     <CalendarClock
                       aria-hidden
-                      className="mr-3 inline size-[1.125rem] align-[-3px] text-status-amber"
+                      className="absolute top-4 left-4 size-[1.125rem] text-status-amber"
                     />
                     <TypeTag category={g.events[0].category} />
                     <span className="font-medium">{g.title}</span>
