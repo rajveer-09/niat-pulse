@@ -117,20 +117,26 @@ function dayNumber(v: CellValue): number | null {
 
 /** A line that is only a time ("2 PM Onwards", "2:00 PM - 4:30 PM") belongs to the line above. */
 const TIME_ONLY = /^\d[\d\s:.]*(?:a\.?m\.?|p\.?m\.?|hrs|onwards)\b.{0,24}$/i;
+/** A line that only marks the line above as tentative ("Innovators Workshop" / "(Tentative)"). */
+const TENTATIVE_ONLY = /^\(?\s*tentat?ive(\s+dates?)?\s*\)?$/i;
 
 /** Filler that marks a day off rather than an event. */
 const FILLER =
   /^(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?|week(?:ly)? ?off|weekend|n\/?a|nil|-+)$/i;
 
 /** Cell → the events written in it, one per line. */
-function cellItems(v: CellValue): string[] {
+export function cellItems(v: CellValue): string[] {
   if (v === null || v === undefined || v instanceof Date) return [];
   const out: string[] = [];
   for (const raw of String(v).split(/\r?\n/)) {
     const line = raw.replace(/[⁠​]/g, "").trim().replace(/\s+/g, " ");
     if (!line) continue;
     if (out.length && TIME_ONLY.test(line)) out[out.length - 1] += ` · ${line}`;
-    else out.push(line);
+    // "(Tentative)" on its own line belongs to the activity above it, not a new event
+    else if (TENTATIVE_ONLY.test(line)) {
+      if (out.length) out[out.length - 1] = `${out[out.length - 1]} (Tentative)`;
+      else out.push("To be announced (Tentative)");
+    } else out.push(line);
   }
   return out;
 }

@@ -396,7 +396,9 @@ export function MonthView() {
                           // Days outside the month: faded, no colour
                           !inMonth && "border-dashed shadow-none [&>*]:opacity-35",
                           isToday && date !== selected && "ring-2 ring-status-green ring-inset",
-                          date === selected && "border-transparent bg-ink text-canvas",
+                          // Picked day: glassy, see-through, with a crimson edge (user, 11 Nov 2026)
+                          date === selected &&
+                            "border-[#E11D48]/55 bg-[#E11D48]/[.09] text-ink shadow-[0_10px_30px_-14px_rgba(225,29,72,0.6)] ring-1 ring-[#E11D48]/30 backdrop-blur-md ring-inset",
                         )}
                         style={{
                           gridColumn: col + 1,
@@ -434,7 +436,7 @@ export function MonthView() {
                               className={cn(
                                 "truncate rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold max-sm:hidden",
                                 date === selected
-                                  ? "bg-canvas/20 text-canvas"
+                                  ? "bg-overlay/[.12] text-ink"
                                   : "bg-cat-holiday/20 text-ink",
                               )}
                             >
@@ -460,7 +462,7 @@ export function MonthView() {
                                 className={cn(
                                   "size-2 rounded-full sm:size-2.5",
                                   CATEGORY_BG[c],
-                                  date === selected && "ring-2 ring-canvas/70",
+                                  date === selected && "ring-2 ring-surface/70",
                                 )}
                               />
                             ))}
