@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import {
@@ -56,7 +56,7 @@ export function AdminFrame({ allowed, children }: { allowed: string[]; children:
           </span>
           <span className="flex flex-col leading-tight">
             <b className="font-display text-[1.125rem] font-black text-ink">Admin panel</b>
-            <span className="text-small text-ink-3">NIAT Pulse</span>
+            <span className="text-small text-ink-3">NIAT Campuswise Calendar</span>
           </span>
         </div>
         <nav

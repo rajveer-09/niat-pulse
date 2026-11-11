@@ -1,6 +1,6 @@
 <div align="center">
 
-# NIAT Pulse
+# NIAT Campuswise Calendar
 
 **Every campus. Every day.**
 
@@ -12,7 +12,7 @@ One live activity calendar for every NIAT campus: what's on today, this week and
 ![Postgres](https://img.shields.io/badge/Neon-Postgres-00E599?logo=postgresql&logoColor=white)
 ![Drizzle](https://img.shields.io/badge/Drizzle-ORM-C5F74F?logo=drizzle&logoColor=black)
 
-**Author:** Rajveer Sharma · **Built:** 7–10 November 2026 · **ⓒ NIAT Pulse by NxtWave**
+**Author:** Rajveer Sharma · **Built:** 7–10 November 2026 · **ⓒ NIAT Campuswise Calendar by NxtWave**
 
 </div>
 
@@ -20,7 +20,7 @@ One live activity calendar for every NIAT campus: what's on today, this week and
 
 ## What it does
 
-NIAT runs academic and campus activities at 45 partner universities. NIAT Pulse brings every campus's plan into one calendar, so leadership, programme managers and campus teams see the same picture, and students see their own campus.
+NIAT runs academic and campus activities at 45 partner universities. NIAT Campuswise Calendar brings every campus's plan into one calendar, so leadership, programme managers and campus teams see the same picture, and students see their own campus.
 
 | For | What they get |
 |---|---|
@@ -91,7 +91,7 @@ npm run dev             # http://localhost:3000
 
 ```
 src/
-  app/                  routes: public calendar (/, /day, /month, /events), team app (/app), admin, sign-in
+  app/                  routes: campus chooser (/), each campus (/<campus>, /day, /month, /events), team app (/app), admin, sign-in
   components/calendar/  screens, banners, cards, drawer, editors
   components/admin/     admin panel sections
   domain/               business rules as pure functions (dates, status, health, permissions)
@@ -103,7 +103,7 @@ scripts/                setup, seeding, import and maintenance
 
 ## Security in short
 
-- The public calendar only ever receives public data: no remarks, reasons or contact details.
+- The public calendar only ever receives public data for the chosen campus: no other campus, remarks, reasons or contact details.
 - Search engines may list the public calendar; the team app and sign-in are never listed.
 - Every change is checked on the server and runs under the person's own database role.
 - The team sign-in page is private; team pages show "not found" to everyone else.
@@ -113,8 +113,8 @@ scripts/                setup, seeding, import and maintenance
 
 <div align="center">
 
-**NIAT Pulse** · Author: **Rajveer Sharma** · 7–10 November 2026
+**NIAT Campuswise Calendar** · Author: **Rajveer Sharma** · 7–10 November 2026
 
-ⓒ NIAT Pulse by NxtWave. All rights reserved.
+ⓒ NIAT Campuswise Calendar by NxtWave. All rights reserved.
 
 </div>

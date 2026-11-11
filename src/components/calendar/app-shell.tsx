@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import {
@@ -49,9 +49,12 @@ import {
 import { shareCardModel } from "@/features/calendar/share-card";
 import { cn } from "@/lib/utils";
 
-import { CampusButton, CampusPicker } from "./campus-picker";
+import { CampusButton } from "./campus-picker";
 // Loaded on demand: public visitors never download the team's editors or the share-card maker
 const Editors = dynamic(() => import("./editors").then((m) => m.Editors));
+const StatusConfirmDialog = dynamic(() =>
+  import("./status-confirm").then((m) => m.StatusConfirmDialog),
+);
 const ShareCardDialog = dynamic(() => import("./share-card-dialog").then((m) => m.ShareCardDialog));
 import { EventDrawer } from "./event-drawer";
 import type { ShareCardImage } from "./share-card-dialog";
@@ -181,7 +184,7 @@ function ShareMenu() {
     setCard({
       url: URL.createObjectURL(blob),
       blob,
-      fileName: `niat-pulse-${filters.uni ?? "today"}-${today}.png`,
+      fileName: `niat-calendar-${filters.uni ?? "today"}-${today}.png`,
     });
   };
 
@@ -219,7 +222,8 @@ function ShareMenu() {
  * calendar only: no Add event, bell or profile menu (§4 rule 8).
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const { today, basePath, viewer, actor, data, internal, openEditor } = useCalendar();
+  const { today, basePath, campus, universityName, viewer, actor, data, internal, openEditor } =
+    useCalendar();
   const attentionCount = useMemo(
     () =>
       internal
@@ -240,7 +244,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const TABS = signedIn ? SIGNED_IN_TABS : PUBLIC_TABS;
   const href = useTabHref();
   const pathname = usePathname();
-  // "/" at the site root is the Today tab, like "" under /c/<token> or /app
+  // The Today tab is the base path itself (/<campus> or /app)
   const rest = pathname.slice(basePath.length).replace(/^\/$/, "");
   // University pages belong to the University-wise tab
   const current = rest.startsWith("/universities") ? "/universities" : rest;
@@ -309,13 +313,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            <span className="hidden h-9 items-center gap-2 rounded-full bg-status-green-bg px-3 text-[0.8125rem] font-semibold text-status-green-fg lg:inline-flex">
-              <span className="relative size-2">
-                <span className="absolute inset-0 animate-ping rounded-full bg-[#22C55E] motion-reduce:animate-none" />
-                <span className="absolute inset-0 rounded-full bg-[#22C55E]" />
-              </span>
-              Live
-            </span>
             {!signedIn && <CampusButton />}
             {can(actor, "add_event") && (
               <button
@@ -351,6 +348,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <SiteFooter
         year={today.slice(0, 4)}
         tabs={TABS.map((t) => ({ label: t.label, href: href(t.path) }))}
+        campusName={campus ? universityName(campus) : null}
         team={
           signedIn
             ? [
@@ -422,8 +420,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
 
       <EventDrawer />
-      <CampusPicker />
       {signedIn && <Editors />}
+      {signedIn && <StatusConfirmDialog />}
     </div>
   );
 }

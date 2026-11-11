@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Managing people until the admin panel (Phase 6). Only people on this list can sign in (§13.2).
  *

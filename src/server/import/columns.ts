@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * §15.4 column matching: "University · Activity · Category · Start date · End date · Remarks",
  * names matched loosely. Anything unclear is reported so a person can match it (Phase 6 screen).

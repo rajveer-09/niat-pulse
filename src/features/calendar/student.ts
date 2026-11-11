@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Student "My campus" helpers (UI_REVAMP_PLAN.md §4): next holiday, next exam, long weekends.
  * Pure; unit tested.

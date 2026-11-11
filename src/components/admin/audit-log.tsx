@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 import { History } from "lucide-react";
 import Link from "next/link";
 
@@ -178,7 +178,9 @@ export function AuditLog({
               </time>
               <span className="min-w-0 flex-1 basis-60">
                 <b className="font-semibold text-ink">{r.person ?? "A script"}</b>{" "}
-                <span className="text-ink-2">{auditLabel(r.action).toLowerCase()}</span>
+                <span className="text-ink-2">
+                  {auditLabel(r.action).replace(/^./, (c) => c.toLowerCase())}
+                </span>
               </span>
               <span className="truncate text-small text-ink-3">
                 {object(r.objectType, r.objectId)}

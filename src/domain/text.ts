@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /** Text normalisation for matching names (university spellings on import, keyword search). */
 
 /** Lower-case, strip accents and punctuation, "&" → "and", single spaces. */

@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * §14.2 planning health per university × batch × period, and §7.5 batch chips.
  *

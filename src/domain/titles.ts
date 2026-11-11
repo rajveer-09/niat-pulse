@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * One style for names typed in many ways in the client's sheets: "Diwali holiday",
  * "Diwali Holiday", "innovators workshop" and "FINAL SKILL ASSESMENT" all read as Title Case.
@@ -81,28 +81,35 @@ export function titleCase(input: string): string {
   const all = letters(text);
   const shouting = all.length >= 4 && all === all.toUpperCase();
   let first = true;
-  return text
-    .split(" ")
-    .map((word) => {
-      const core = letters(word);
-      const isFirst = first;
-      if (core) first = false;
-      if (!core) return word;
-      const upper = core === core.toUpperCase();
-      // Abbreviations: kept as typed
-      if (upper && (ABBREVIATIONS.has(core) || (!shouting && core.length >= 2 && core.length <= 3)))
-        return word;
-      // A capital inside the word ("iPad", "eSports") is deliberate: kept as written
-      if (!shouting && /^[a-z]/.test(core) && /[A-Z]/.test(core.slice(1))) return word;
-      // Capitals that aren't an abbreviation ("CLUB") are calmed down too
-      const lower = shouting || upper ? word.toLowerCase() : word;
-      if (!isFirst && SMALL.has(lower.toLowerCase())) return lower.toLowerCase();
-      // Capitalise the first letter (after any leading punctuation like "("); words that start
-      // with a number ("2nd", "72hr") stay as they are
-      return lower.replace(
-        /^([^A-Za-z0-9]*)([a-z])/,
-        (_, lead: string, c: string) => lead + c.toUpperCase(),
-      );
-    })
-    .join(" ");
+  return (
+    text
+      .split(" ")
+      .map((word) => {
+        const core = letters(word);
+        const isFirst = first;
+        if (core) first = false;
+        if (!core) return word;
+        const upper = core === core.toUpperCase();
+        // Abbreviations: kept as typed
+        if (
+          upper &&
+          (ABBREVIATIONS.has(core) || (!shouting && core.length >= 2 && core.length <= 3))
+        )
+          return word;
+        // A capital inside the word ("iPad", "eSports") is deliberate: kept as written
+        if (!shouting && /^[a-z]/.test(core) && /[A-Z]/.test(core.slice(1))) return word;
+        // Capitals that aren't an abbreviation ("CLUB") are calmed down too
+        const lower = shouting || upper ? word.toLowerCase() : word;
+        if (!isFirst && SMALL.has(lower.toLowerCase())) return lower.toLowerCase();
+        // Capitalise the first letter (after any leading punctuation like "("); words that start
+        // with a number ("2nd", "72hr") stay as they are
+        return lower.replace(
+          /^([^A-Za-z0-9]*)([a-z])/,
+          (_, lead: string, c: string) => lead + c.toUpperCase(),
+        );
+      })
+      .join(" ")
+      // Words joined by a slash are words too: "Practical Exam/internal" → "Practical Exam/Internal"
+      .replace(/\/([a-z])/g, (_, c: string) => `/${c.toUpperCase()}`)
+  );
 }

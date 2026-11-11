@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Sheet rows → clean import rows. Never guesses silently: anything it can't read is skipped with a
  * plain-language reason that appears in the import report (§15.4).

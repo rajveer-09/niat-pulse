@@ -1,6 +1,7 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
+import { useConfirm } from "./confirm-dialog";
 import { BookOpen, Code, type LucideIcon, Plus, Star, Sun, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -44,7 +45,16 @@ export function CategoriesAdmin({ keywords }: { keywords: AdminKeyword[] }) {
       setExternal(false);
     });
 
+  const [confirmUi, ask] = useConfirm();
   const remove = (k: AdminKeyword) =>
+    ask({
+      title: `Remove “${k.keyword}”?`,
+      body: "New events and imports stop using this word to decide their type. Events already on the calendar keep their type.",
+      confirmLabel: "Remove word",
+      destructive: true,
+      run: () => removeNow(k),
+    });
+  const removeNow = (k: AdminKeyword) =>
     start(async () => {
       const r = await removeKeyword(k.id);
       if (!r.ok) return void toast.error(r.error);
@@ -53,9 +63,10 @@ export function CategoriesAdmin({ keywords }: { keywords: AdminKeyword[] }) {
 
   return (
     <>
+      {confirmUi}
       <AdminHeading eyebrow="Categories" title="Words that decide the type">
-        When a sheet or a new event mentions one of these words, NIAT Pulse files it under that
-        category. Holiday words win over the others.
+        When a sheet or a new event mentions one of these words, NIAT Campuswise Calendar files it
+        under that category. Holiday words win over the others.
       </AdminHeading>
 
       <form

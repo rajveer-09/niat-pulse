@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import {
@@ -35,13 +35,13 @@ import {
 } from "./primitives";
 
 /** Category icon on the card tile, and its colour (icons and bars only, never text: §16.2). */
-const CATEGORY_ICON: Record<Category, LucideIcon> = {
+export const CATEGORY_ICON: Record<Category, LucideIcon> = {
   academic: BookOpen,
   cocurricular: Code,
   extracurricular: Star,
   holiday: Sun,
 };
-const CATEGORY_TEXT: Record<Category, string> = {
+export const CATEGORY_TEXT: Record<Category, string> = {
   academic: "text-cat-academic",
   cocurricular: "text-cat-cocurricular",
   extracurricular: "text-cat-extracurricular",
@@ -167,7 +167,7 @@ export function EventCard({
         tentative && "outline-1 outline-overlay/15 outline-dashed",
       )}
       style={{ ...cardTint(event.category), animationDelay: `${Math.min(index, 9) * 30}ms` }}
-      aria-label={`${event.title}, ${place}, ${formatEventDates(event)}`}
+      aria-label={`${event.title}, ${place}${event.batch !== null ? `, Batch ${event.batch}` : ""}, ${formatEventDates(event)}`}
     >
       <span className="flex items-center gap-2">
         <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-overlay/[.06] py-1 pr-2.5 pl-2 text-[0.75rem] font-semibold text-ink-2">
@@ -176,6 +176,10 @@ export function EventCard({
             {CATEGORY_LABELS[event.category]}
             {event.mode === "online" && " · online"}
           </span>
+        </span>
+        {/* The batch always shows, even when the card sits under its university's heading */}
+        <span className="shrink-0 rounded-full border border-overlay/12 px-2.5 py-0.5 text-[0.75rem] font-semibold whitespace-nowrap text-ink-2">
+          {event.batch !== null ? `Batch ${event.batch}` : "All batches"}
         </span>
         {event.isExternal && <ExternalTag />}
       </span>
@@ -188,7 +192,6 @@ export function EventCard({
       {!hidePlace && (
         <span className="min-w-0 truncate text-small text-ink-2">
           <Highlight text={place} query={filters.q} />
-          {event.batch !== null && <span className="text-ink-3"> · Batch {event.batch}</span>}
         </span>
       )}
       {checkpoints ? (

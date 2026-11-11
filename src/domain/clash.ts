@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * §8 clash check: warns (never blocks) when a new or edited event overlaps
  * - an exam for the same batch at the same university,

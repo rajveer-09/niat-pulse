@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * §9.4 working days and quiet hours.
  * - Working days are set per university (default Monday–Saturday) and skip that university's holidays.

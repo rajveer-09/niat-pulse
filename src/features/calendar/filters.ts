@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * §5.3 global filters: University, Batch, Activity, Search. Set once, applied on every tab, kept in
  * the URL. Pure functions; the URL wiring is in use-filters.ts.

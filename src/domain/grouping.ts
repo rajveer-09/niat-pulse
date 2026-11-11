@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * §6.8 / §14.4: holidays on the same day at several campuses become one card
  * ("Holiday · 6 campuses"). A holiday at a single campus stays a normal card.

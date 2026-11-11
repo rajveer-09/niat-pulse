@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Runs the domain rules over what's in the database and prints the answers the screens will show.
  * A quick sanity check of data and rules together. Run: npm run db:inspect [-- --today 2026-11-08]

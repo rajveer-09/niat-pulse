@@ -1,6 +1,7 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
+import { useConfirm } from "./confirm-dialog";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
@@ -34,6 +35,7 @@ export function PublicLinkAdmin({
   );
   const url = origin ? `${origin}/` : "";
 
+  const [confirmUi, ask] = useConfirm();
   const toggle = (on: boolean) =>
     start(async () => {
       const r = await setPublicView(on);
@@ -75,7 +77,22 @@ export function PublicLinkAdmin({
           (pending ? " opacity-70" : "")
         }
       >
-        <Switch label="Public calendar is on" checked={enabled} onChange={(v) => toggle(v)} />
+        <Switch
+          label="Public calendar is on"
+          checked={enabled}
+          onChange={(v) =>
+            ask({
+              title: v ? "Open the public calendar?" : "Switch the public calendar off?",
+              body: v
+                ? "Anyone with the site address can choose a campus and see its calendar again."
+                : "Everyone outside the team sees “This calendar isn't public right now” until it's switched on again.",
+              confirmLabel: v ? "Open it" : "Switch it off",
+              destructive: !v,
+              run: () => toggle(v),
+            })
+          }
+        />
+        {confirmUi}
 
         <div className="flex flex-col gap-1.5">
           <span className="text-small font-semibold text-ink-2">The address to share</span>

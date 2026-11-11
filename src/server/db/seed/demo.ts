@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Fake development data: 42 demo universities and ~2,500 events over the planning horizon, shaped
  * to exercise every rule (planned / partly / not planned batches, 1-batch universities, grouped

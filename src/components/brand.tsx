@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 import { cn } from "@/lib/utils";
 
 /*
@@ -42,17 +42,15 @@ export function NiatLogo({ height = 40, className }: { height?: number; classNam
 }
 
 /**
- * "NIAT Pulse" wordmark next to the mark: the name with "Pulse" in the brand accent, and what it
- * is underneath (hidden on phones, where the bar is tight).
+ * "NIAT Campuswise Calendar" wordmark next to the mark: "NIAT" with "Campuswise Calendar" in the
+ * brand accent beside it (from 640px; phones show "NIAT" alone, where the bar is tight).
  */
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("flex flex-col gap-0.5 leading-none", className)}>
-      <span className="font-heading text-[1.0625rem] font-black tracking-[-0.02em]">
-        NIAT <span className="text-[#BE123C] dark:text-[#FB7185]">Pulse</span>
-      </span>
-      <span className="hidden text-[0.625rem] font-semibold tracking-[0.16em] text-ink-3 uppercase sm:block">
-        Campus calendar
+      <span className="font-heading text-[1.0625rem] font-black tracking-[-0.02em]">NIAT</span>
+      <span className="hidden text-[0.625rem] font-semibold tracking-[0.16em] text-[#BE123C] uppercase sm:block dark:text-[#FB7185]">
+        Campuswise Calendar
       </span>
     </span>
   );

@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
@@ -17,7 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { coversUniversity } from "@/domain/types";
 import { useCalendar, useFilters } from "@/features/calendar/context";
-import { ACTIVITY_OPTIONS, batchOptions, hasActiveFilters } from "@/features/calendar/filters";
+import { ACTIVITY_OPTIONS, batchOptions } from "@/features/calendar/filters";
 import { cn } from "@/lib/utils";
 
 // The search list (and its library) loads when the filter is first opened
@@ -129,7 +129,7 @@ function ActivityFilter() {
 
 /** Search: matches as you type, 150 ms debounce (§5.3). */
 function SearchBox({ className }: { className?: string }) {
-  const { filters, setFilters } = useFilters();
+  const { filters, setFilters, campusLocked } = useFilters();
   const [text, setText] = useState(filters.q);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // When the URL's search changes elsewhere (chip removed, Clear all), show it here too.
@@ -151,7 +151,7 @@ function SearchBox({ className }: { className?: string }) {
           clearTimeout(timer.current);
           timer.current = setTimeout(() => setFilters({ q: v }), 150);
         }}
-        placeholder="Search university or event"
+        placeholder={campusLocked ? "Search events" : "Search university or event"}
         className="h-10 w-full rounded-lg border bg-surface pr-3 pl-9 text-body shadow-rest placeholder:text-ink-3"
       />
     </label>
@@ -161,10 +161,10 @@ function SearchBox({ className }: { className?: string }) {
 /** Active filters as removable chips, with Clear all (§5.3). */
 export function FilterChips() {
   const { universityName } = useCalendar();
-  const { filters, setFilters, clearFilters } = useFilters();
-  if (!hasActiveFilters(filters)) return null;
+  const { filters, setFilters, clearFilters, active, campusLocked } = useFilters();
+  if (!active) return null;
   const chips: { label: string; clear: () => void }[] = [];
-  if (filters.uni)
+  if (filters.uni && !campusLocked)
     chips.push({
       label: `Viewing: ${universityName(filters.uni)}`,
       clear: () => setFilters({ uni: null }),
@@ -207,13 +207,15 @@ export function FilterChips() {
 }
 
 export function FilterBar() {
-  const { filters } = useFilters();
+  const { filters, campusLocked } = useFilters();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const active = [filters.uni, filters.batch, filters.type].filter(Boolean).length;
+  const active = [campusLocked ? null : filters.uni, filters.batch, filters.type].filter(
+    Boolean,
+  ).length;
   return (
     <>
       <div className="hidden flex-wrap items-center gap-2 md:flex">
-        <UniversityFilter />
+        {!campusLocked && <UniversityFilter />}
         <BatchFilter />
         <ActivityFilter />
         <SearchBox className="min-w-56 flex-1" />
@@ -231,7 +233,7 @@ export function FilterBar() {
             <SheetTitle>Filters</SheetTitle>
           </SheetHeader>
           <div className="flex flex-col items-stretch gap-3 px-4 [&>*]:w-full [&>*]:justify-between">
-            <UniversityFilter onPicked={() => setSheetOpen(false)} />
+            {!campusLocked && <UniversityFilter onPicked={() => setSheetOpen(false)} />}
             <BatchFilter />
             <ActivityFilter />
           </div>

@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import { ArrowUpRight, MapPin } from "lucide-react";
@@ -6,19 +6,22 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { NiatMark } from "@/components/brand";
-import { openCampusPicker } from "@/features/calendar/my-campus";
+import { CHOOSE_CAMPUS_HREF } from "@/features/calendar/campus-link";
 
 /**
  * The site footer (the "live" design): the NIAT lockup and one line about the app, link columns for the
- * views, students and the team, then the © bar over a big outlined "NIAT PULSE".
+ * views, the visitor's campus and the team, then the © bar over a big outlined "NIAT".
  */
 export function SiteFooter({
   year,
   tabs,
+  campusName,
   team,
 }: {
   year: string;
   tabs: { label: string; href: string }[];
+  /** The public visitor's campus (offers "Change campus"); null in the team app. */
+  campusName: string | null;
   /** Signed-in links (or the Sign in link for the public). */
   team: { label: string; href: string }[];
 }) {
@@ -28,7 +31,7 @@ export function SiteFooter({
         aria-hidden
         className="pointer-events-none absolute bottom-[4.5rem] left-1/2 -translate-x-1/2 font-display text-[3.75rem] leading-none font-black tracking-[-0.05em] whitespace-nowrap text-transparent select-none [-webkit-text-stroke:1.5px_color-mix(in_srgb,var(--overlay)_7%,transparent)] sm:text-[6rem] md:-bottom-10 md:text-[12rem]"
       >
-        NIAT PULSE
+        NIAT
       </span>
 
       <div className="relative mx-auto grid max-w-[1360px] grid-cols-2 gap-x-6 gap-y-8 px-4 pt-10 pb-8 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr_1fr] md:gap-10 md:pt-12 md:pb-10">
@@ -39,7 +42,7 @@ export function SiteFooter({
             </span>
             <span className="flex flex-col leading-tight">
               <b className="font-display text-[1.25rem] font-black tracking-[-0.02em] text-ink">
-                NIAT Pulse
+                NIAT Campuswise Calendar
               </b>
               <span className="text-small text-ink-3">
                 NxtWave of Innovation in Advanced Technologies
@@ -47,8 +50,8 @@ export function SiteFooter({
             </span>
           </span>
           <p className="max-w-sm text-ink-2">
-            One live calendar for every NIAT campus: what&apos;s on today, this week and the months
-            ahead.
+            Classes, exams, events and holidays at every NIAT campus: today, this week and the
+            months ahead.
           </p>
         </div>
 
@@ -60,18 +63,19 @@ export function SiteFooter({
           ))}
         </FooterColumn>
 
-        <FooterColumn title="Students">
-          <li>
-            <button
-              type="button"
-              onClick={() => openCampusPicker(true)}
-              className="inline-flex items-center gap-1.5 text-ink-2 transition-colors hover:text-ink"
-            >
-              <MapPin aria-hidden className="size-4" /> Find your campus
-            </button>
-          </li>
-          <li className="text-ink-3">Holidays, exams and your week in one place</li>
-        </FooterColumn>
+        {campusName && (
+          <FooterColumn title="Your campus">
+            <li className="text-ink-2">{campusName}</li>
+            <li>
+              <Link
+                href={CHOOSE_CAMPUS_HREF}
+                className="inline-flex items-center gap-1.5 text-ink-2 no-underline transition-colors hover:text-ink"
+              >
+                <MapPin aria-hidden className="size-4" /> Change campus
+              </Link>
+            </li>
+          </FooterColumn>
+        )}
 
         {team.length > 0 && (
           <FooterColumn title="Team">
@@ -86,7 +90,7 @@ export function SiteFooter({
 
       <div className="relative border-t border-overlay/6">
         <div className="mx-auto flex max-w-[1360px] flex-col gap-1.5 px-4 py-5 text-small text-ink-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <span>ⓒ {year} NIAT Pulse by NxtWave · Built by Rajveer Sharma</span>
+          <span>ⓒ {year} NIAT Campuswise Calendar by NxtWave</span>
           <span>
             Every campus, <span className="font-semibold shimmer-text">every day.</span>
           </span>

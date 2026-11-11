@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Gives the restricted `app_user` role (created by migration 0005) a login and a fresh random
  * password, and points DATABASE_URL in .env.local at it. The owner connection stays in

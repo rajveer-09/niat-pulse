@@ -1,7 +1,8 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import { Share2 } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
@@ -9,7 +10,8 @@ import { addDays } from "@/domain/dates";
 import { formatDayWithWeekday, formatEventDates } from "@/domain/format";
 import { appliesToBatch, CATEGORY_LABELS, coversUniversity } from "@/domain/types";
 import { useCalendar } from "@/features/calendar/context";
-import { type MyCampus, openCampusPicker } from "@/features/calendar/my-campus";
+import { CHOOSE_CAMPUS_HREF } from "@/features/calendar/campus-link";
+import type { MyCampus } from "@/features/calendar/my-campus";
 import { dayLabel, eventsOnDay } from "@/features/calendar/selectors";
 import { longWeekends, nextExam, nextHoliday } from "@/features/calendar/student";
 import type { PublicEvent } from "@/features/calendar/types";
@@ -126,10 +128,11 @@ function Tile({
   );
 }
 
-const inWords = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
+// After a "·" it reads as its own phrase, so it starts with a capital (user, 11 Nov 2026)
+const inWords = (n: number) => (n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`);
 
 /** "My campus" home for students (UI_REVAMP_PLAN.md §4, live design). */
-export function MyCampusView({ campus, onShowAll }: { campus: MyCampus; onShowAll: () => void }) {
+export function MyCampusView({ campus }: { campus: MyCampus }) {
   const { data, today, universityBySlug } = useCalendar();
   const uni = universityBySlug.get(campus.slug);
   const mine = useMemo(
@@ -177,19 +180,25 @@ export function MyCampusView({ campus, onShowAll }: { campus: MyCampus; onShowAl
   if (!uni) {
     return (
       <EmptyState title="That campus isn't on the calendar any more.">
-        <button
-          type="button"
-          onClick={() => openCampusPicker(true)}
+        <Link
+          href={CHOOSE_CAMPUS_HREF}
           className="font-semibold text-crimson underline underline-offset-4"
         >
-          Pick your campus again
-        </button>
+          Choose your campus again
+        </Link>
       </EmptyState>
     );
   }
 
   const upcoming = week.slice(1);
-  const weekCount = new Set(upcoming.flatMap((d) => d.items.map((e) => e.id))).size;
+  // Each event once, on its first day in the next 6 days (user, 11 Nov 2026: list them on the card)
+  const weekList = (() => {
+    const seen = new Map<string, { event: PublicEvent; date: string }>();
+    for (const d of upcoming)
+      for (const e of d.items) if (!seen.has(e.id)) seen.set(e.id, { event: e, date: d.date });
+    return [...seen.values()];
+  })();
+  const weekCount = weekList.length;
   const year = campus.batch ? Number(today.slice(0, 4)) - campus.batch + 1 : null;
   const where = [uni.city, uni.state].filter(Boolean).join(", ");
 
@@ -256,43 +265,7 @@ export function MyCampusView({ campus, onShowAll }: { campus: MyCampus; onShowAl
           </div>
           <h1 className="font-display text-[2.5rem] leading-[0.95] font-black tracking-[-0.045em] text-ink sm:text-[3.75rem]">
             {uni.name}
-            <br />
-            <span className="shimmer-text">
-              {todays.length === 0
-                ? "Nothing on today."
-                : `${todays.length} ${todays.length === 1 ? "thing" : "things"} today.`}
-            </span>
           </h1>
-          <p className="max-w-xl text-[1.125rem] leading-relaxed text-ink-2 [&_b]:font-bold [&_b]:text-ink">
-            {todays.length > 0 && (
-              <>
-                {todays
-                  .slice(0, 2)
-                  .map((e) => e.title)
-                  .join(" and ")}{" "}
-                today.{" "}
-              </>
-            )}
-            {exam ? (
-              <>
-                Your next exam is{" "}
-                <b>
-                  {exam.event.title} {inWords(exam.inDays)}
-                </b>
-                .
-              </>
-            ) : holiday ? (
-              <>
-                Next holiday:{" "}
-                <b>
-                  {holiday.titles[0]} {inWords(holiday.inDays)}
-                </b>
-                .
-              </>
-            ) : (
-              "Here's what's coming up at your campus."
-            )}
-          </p>
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
@@ -301,48 +274,16 @@ export function MyCampusView({ campus, onShowAll }: { campus: MyCampus; onShowAl
             >
               <Share2 aria-hidden className="size-4.5" /> Share my week
             </button>
-            <button
-              type="button"
-              onClick={() => openCampusPicker(true)}
-              className="inline-flex h-13 items-center rounded-full border bg-surface/60 px-5.5 font-semibold text-ink transition-colors hover:bg-surface"
+            <Link
+              href={CHOOSE_CAMPUS_HREF}
+              className="inline-flex h-13 items-center rounded-full border bg-surface/60 px-5.5 font-semibold text-ink no-underline transition-colors hover:bg-surface"
             >
               Change campus
-            </button>
-            <button
-              type="button"
-              onClick={onShowAll}
-              className="inline-flex h-13 items-center px-2 font-semibold text-[#BE123C] hover:text-[#9F1239] dark:text-[#FB7185] dark:hover:text-[#FDA4AF]"
-            >
-              See all {data.universities.length} campuses
-            </button>
+            </Link>
           </div>
         </div>
         {nextUp && <NextUpCard event={nextUp} />}
       </section>
-
-      <div
-        className="grid animate-rise gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
-        style={{ animationDelay: "180ms" }}
-      >
-        <Tile
-          label="Next exam"
-          tone="text-[#1D4ED8] dark:text-[#93C5FD]"
-          value={exam ? `${exam.event.title} · ${inWords(exam.inDays)}` : "None soon"}
-          detail={exam ? formatEventDates(exam.event) : "in the next 3 months"}
-        />
-        <Tile
-          label="Next holiday"
-          tone="text-[#0F766E] dark:text-[#5EEAD4]"
-          value={holiday ? `${holiday.titles[0]} · ${inWords(holiday.inDays)}` : "None soon"}
-          detail={holiday ? formatDayWithWeekday(holiday.date) : "in the next 3 months"}
-        />
-        <Tile
-          label="This week"
-          tone="text-status-green-fg"
-          value={`${weekCount} ${weekCount === 1 ? "event" : "events"}`}
-          detail="in the next 6 days"
-        />
-      </div>
 
       <section aria-labelledby="today-mine">
         <SectionHeading id="today-mine">Today at {uni.name}</SectionHeading>
@@ -358,6 +299,48 @@ export function MyCampusView({ campus, onShowAll }: { campus: MyCampus; onShowAl
           </CardGrid>
         )}
       </section>
+
+      {/* Only cards with something to say (user, 11 Nov 2026), after today's list */}
+      {(() => {
+        const tiles = [
+          exam && (
+            <Tile
+              key="exam"
+              label="Next exam"
+              tone="text-[#1D4ED8] dark:text-[#93C5FD]"
+              value={`${exam.event.title} · ${inWords(exam.inDays)}`}
+              detail={formatEventDates(exam.event)}
+            />
+          ),
+          holiday && (
+            <Tile
+              key="holiday"
+              label="Next holiday"
+              tone="text-[#0F766E] dark:text-[#5EEAD4]"
+              value={`${holiday.titles[0]} · ${inWords(holiday.inDays)}`}
+              detail={formatDayWithWeekday(holiday.date)}
+            />
+          ),
+          weekCount > 0 && (
+            <Tile
+              key="week"
+              label="This week"
+              tone="text-status-green-fg"
+              value={`${weekCount} ${weekCount === 1 ? "Event" : "Events"}`}
+              detail="In the next 6 days"
+            />
+          ),
+        ].filter(Boolean);
+        if (tiles.length === 0) return null;
+        return (
+          <div
+            className="grid animate-rise gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
+            style={{ animationDelay: "180ms" }}
+          >
+            {tiles}
+          </div>
+        );
+      })()}
 
       <section aria-labelledby="week-mine">
         <SectionHeading id="week-mine">
@@ -421,13 +404,10 @@ export function MyCampusView({ campus, onShowAll }: { campus: MyCampus; onShowAl
         </ol>
       </section>
 
-      <section aria-labelledby="breaks">
-        <SectionHeading id="breaks">Long weekends this term</SectionHeading>
-        {breaks.length === 0 ? (
-          <p className="rounded-2xl border border-dashed bg-surface px-4 py-3 text-ink-2">
-            No long weekends on the calendar yet.
-          </p>
-        ) : (
+      {/* Skipped when there are none (user, 11 Nov 2026) */}
+      {breaks.length > 0 && (
+        <section aria-labelledby="breaks">
+          <SectionHeading id="breaks">Long weekends this term</SectionHeading>
           <ul className="grid gap-2.5 sm:grid-cols-2">
             {breaks.map((b) => (
               <li
@@ -448,8 +428,8 @@ export function MyCampusView({ campus, onShowAll }: { campus: MyCampus; onShowAl
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

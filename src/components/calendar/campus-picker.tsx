@@ -1,20 +1,17 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
-import { ArrowRight, Check, MapPin, Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, MapPin, Search } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 
-import { NiatMark } from "@/components/brand";
+import { NiatMark, Wordmark } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { m } from "@/components/motion";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useCalendar } from "@/features/calendar/context";
-import {
-  openCampusPicker,
-  setMyCampus,
-  useCampusPickerOpen,
-  useMyCampus,
-} from "@/features/calendar/my-campus";
-import { eventsOnDay } from "@/features/calendar/selectors";
+import { CHOOSE_CAMPUS_HREF } from "@/features/calendar/campus-link";
+import { setMyCampus, useMyCampus } from "@/features/calendar/my-campus";
 import type { PublicUniversity } from "@/features/calendar/types";
 import { cn } from "@/lib/utils";
 
@@ -44,25 +41,36 @@ export function campusInitials(name: string) {
 const yearOf = (batch: number, today: string) => Number(today.slice(0, 4)) - batch + 1;
 const YEAR = ["1st", "2nd", "3rd", "4th", "5th"];
 
-function PickerBody({ onDone }: { onDone: () => void }) {
-  const { data, today } = useCalendar();
+/**
+ * The site's front door for the public (client, 11 Nov 2026): choose a campus (and batch), then
+ * the calendar opens at that campus's own pages. Only names and places are on this page; no
+ * campus's events or counts.
+ */
+export function CampusChooser({
+  universities: unis,
+  today,
+}: {
+  universities: PublicUniversity[];
+  today: string;
+}) {
+  const router = useRouter();
+  const params = useSearchParams();
   const saved = useMyCampus();
+  const savedUni = saved ? unis.find((u) => u.slug === saved.slug) : undefined;
   const [q, setQ] = useState("");
   const [region, setRegion] = useState<string | null>(null);
-  const [slug, setSlug] = useState<string | null>(saved?.slug ?? null);
-  const [batch, setBatch] = useState<number | null>(saved?.batch ?? null);
+  const [picked, setPicked] = useState<{ slug: string; batch: number | null } | null>(null);
+  const slug = picked?.slug ?? savedUni?.slug ?? null;
+  const batch = picked ? picked.batch : (saved?.batch ?? null);
 
-  const unis = useMemo(
-    () => data.universities.filter((u) => u.batches.length > 0),
-    [data.universities],
-  );
-  // Campuses with something on today (a small live signal on each card)
-  const live = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const e of eventsOnDay(data.events, today))
-      for (const s of e.universityIds) counts.set(s, (counts.get(s) ?? 0) + 1);
-    return counts;
-  }, [data.events, today]);
+  // A returning visitor (saved before the cookie existed) goes straight to their campus
+  const forward = !params.has("pick") && savedUni ? savedUni.slug : null;
+  useEffect(() => {
+    if (!forward || !saved) return;
+    setMyCampus(saved);
+    router.replace(`/${forward}`);
+  }, [forward, saved, router]);
+
   const regions = useMemo(
     () => [...new Set(unis.map((u) => u.state).filter((s): s is string => !!s))].sort(),
     [unis],
@@ -80,40 +88,56 @@ function PickerBody({ onDone }: { onDone: () => void }) {
   const chosen = unis.find((u) => u.slug === slug) ?? null;
   const ready = !!chosen && (chosen.batches.length === 0 || batch !== null);
 
-  const pick = (u: PublicUniversity) => {
-    setSlug(u.slug);
-    setBatch(u.batches.length === 1 ? u.batches[0]! : null);
+  const pick = (u: PublicUniversity) =>
+    setPicked({ slug: u.slug, batch: u.batches.length === 1 ? u.batches[0]! : null });
+  const setBatch = (b: number) => slug && setPicked({ slug, batch: b });
+  const go = () => {
+    if (!chosen) return;
+    setMyCampus({ slug: chosen.slug, batch });
+    router.push(`/${chosen.slug}`);
   };
 
+  if (forward) return <div className="min-h-dvh" aria-busy="true" />;
+
   return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-canvas">
-      {/* The live stage: faint grid and a crimson glow */}
+    <div className="relative flex min-h-dvh flex-col bg-canvas">
+      <header className="mx-auto flex w-full max-w-[1360px] items-center gap-3 px-4 py-2.5 sm:px-6">
+        <span className="flex items-center gap-2.5 text-ink">
+          <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-[#BE123C]">
+            <NiatMark size={17} />
+          </span>
+          <Wordmark />
+        </span>
+        <span className="ml-auto flex items-center gap-1.5">
+          {savedUni && (
+            <Link
+              href={`/${savedUni.slug}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-overlay/15 px-3.5 text-[0.875rem] font-semibold text-ink no-underline transition-colors hover:bg-overlay/10"
+            >
+              <ArrowLeft aria-hidden className="size-4" />
+              <span className="max-sm:sr-only">Back to</span> {savedUni.name}
+            </Link>
+          )}
+          <ThemeToggle className="grid size-9 place-items-center rounded-full glass transition-colors hover:bg-overlay/20" />
+        </span>
+      </header>
 
-      <button
-        type="button"
-        onClick={onDone}
-        aria-label="Close"
-        className="absolute top-4 right-4 z-10 grid size-10 place-items-center rounded-full border border-overlay/15 bg-overlay/5 text-ink transition-colors hover:bg-overlay/10"
-      >
-        <X aria-hidden className="size-5" />
-      </button>
-
-      <div className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-[1040px] flex-col gap-7 px-4 pt-10 pb-40 sm:px-6 sm:pt-14">
+      <div className="relative flex-1">
+        <div className="mx-auto flex max-w-[1040px] flex-col gap-7 px-4 pt-8 pb-40 sm:px-6 sm:pt-12">
           <div className="flex animate-rise flex-col items-center gap-3.5 text-center">
             <span className="inline-flex h-8.5 items-center gap-2.5 rounded-full border border-overlay/10 bg-overlay/5 py-1 pr-3.5 pl-1.5 text-small text-ink-2">
               <span className="grid size-6 place-items-center rounded-lg bg-[#BE123C]">
                 <NiatMark size={12} />
               </span>
-              For students
+              NIAT Campuswise Calendar
             </span>
-            <SheetTitle className="font-display text-[2.75rem] leading-[0.98] font-black tracking-[-0.045em] text-ink sm:text-[3.5rem]">
-              Find <span className="shimmer-text">your campus.</span>
-            </SheetTitle>
-            <SheetDescription className="max-w-xl text-[1.0625rem] leading-relaxed text-ink-2">
-              Pick it once to see your holidays, exams and this week, every time you open NIAT
-              Pulse.
-            </SheetDescription>
+            <h1 className="font-display text-[2.75rem] leading-[0.98] font-black tracking-[-0.045em] text-ink sm:text-[3.5rem]">
+              Choose <span className="shimmer-text">your campus.</span>
+            </h1>
+            <p className="max-w-xl text-[1.0625rem] leading-relaxed text-ink-2">
+              See your campus&apos;s classes, exams, events and holidays: today, day by day and
+              month by month.
+            </p>
             <ol
               aria-label="Steps"
               className="mt-1 flex items-center gap-2.5 text-small font-semibold"
@@ -180,7 +204,6 @@ function PickerBody({ onDone }: { onDone: () => void }) {
             )}
             {shown.map((u) => {
               const on = u.slug === slug;
-              const n = live.get(u.slug) ?? 0;
               return (
                 <div
                   key={u.slug}
@@ -215,16 +238,10 @@ function PickerBody({ onDone }: { onDone: () => void }) {
                           `Batches ${u.batches.join(", ")}`}
                       </span>
                     </span>
-                    {on ? (
+                    {on && (
                       <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#E11D48] text-white">
                         <Check aria-hidden className="size-4" strokeWidth={3} />
                       </span>
-                    ) : (
-                      n > 0 && (
-                        <span className="shrink-0 rounded-full bg-status-green-bg px-2.5 py-0.5 text-[0.75rem] font-semibold text-status-green-fg">
-                          {n} live
-                        </span>
-                      )
                     )}
                   </button>
                   {on && u.batches.length > 1 && (
@@ -273,33 +290,19 @@ function PickerBody({ onDone }: { onDone: () => void }) {
       </div>
 
       {/* The one main action, always in reach */}
-      <div className="absolute inset-x-0 bottom-0 bg-linear-to-b from-transparent to-canvas to-35% px-4 pt-8 pb-4 sm:px-6 sm:pb-6">
+      <div className="fixed inset-x-0 bottom-0 z-10 bg-linear-to-b from-transparent to-canvas to-35% px-4 pt-8 pb-4 sm:px-6 sm:pb-6">
         <div className="mx-auto flex max-w-[1040px] flex-col gap-2 sm:flex-row sm:items-center sm:gap-4 sm:rounded-full sm:border sm:border-overlay/10 sm:bg-surface sm:py-2.5 sm:pr-2.5 sm:pl-6 sm:shadow-[0_24px_50px_-24px_#000]">
           <span className="hidden flex-1 text-small text-ink-2 sm:block">
             {ready
               ? `${chosen!.name}${batch ? ` · Batch ${batch}` : ""}`
               : chosen
-                ? `Now pick your batch at ${chosen.name}`
-                : "Pick your campus to continue"}
+                ? `Now choose your batch at ${chosen.name}`
+                : "Choose your campus to continue"}
           </span>
           <button
             type="button"
-            onClick={() => {
-              if (saved) setMyCampus(null);
-              onDone();
-            }}
-            className="order-last h-10 font-semibold text-ink-2 hover:text-ink sm:order-none sm:px-2"
-          >
-            {saved ? "Forget my campus" : `Skip · all ${data.universities.length} campuses`}
-          </button>
-          <button
-            type="button"
             disabled={!ready}
-            onClick={() => {
-              if (!chosen) return;
-              setMyCampus({ slug: chosen.slug, batch });
-              onDone();
-            }}
+            onClick={go}
             className="flex h-13 items-center justify-center gap-2.5 rounded-full bg-[#E11D48] px-6 text-[1rem] font-bold text-white transition-transform hover:-translate-y-0.5 hover:bg-[#EF2D57] disabled:translate-y-0 disabled:bg-overlay/8 disabled:bg-none disabled:text-ink-3 disabled:shadow-none"
           >
             {ready ? (
@@ -309,9 +312,9 @@ function PickerBody({ onDone }: { onDone: () => void }) {
                 <ArrowRight aria-hidden className="size-4.5" />
               </>
             ) : chosen ? (
-              "Pick your batch"
+              "Choose your batch"
             ) : (
-              "Pick your campus"
+              "Choose your campus"
             )}
           </button>
         </div>
@@ -334,36 +337,19 @@ function Step({ on, children }: { on: boolean; children: string }) {
   );
 }
 
-/** "Find your campus" (UI_REVAMP_PLAN.md §4, live design): a full-screen picker. */
-export function CampusPicker() {
-  const open = useCampusPickerOpen();
-  return (
-    <Sheet open={open} onOpenChange={(o) => openCampusPicker(o)}>
-      <SheetContent
-        side="right"
-        showCloseButton={false}
-        className="w-full gap-0 overflow-hidden border-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none"
-      >
-        {open && <PickerBody onDone={() => openCampusPicker(false)} />}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-/** The top bar button: "Find your campus", or the saved campus's name. */
+/** The top bar button for the public: their campus's name; opens the chooser. */
 export function CampusButton() {
-  const saved = useMyCampus();
-  const { universityName } = useCalendar();
+  const { campus, universityName } = useCalendar();
   return (
-    <button
-      type="button"
-      onClick={() => openCampusPicker(true)}
-      className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[0.875rem] font-semibold glass transition-colors hover:bg-overlay/20 max-sm:w-9 max-sm:justify-center max-sm:px-0"
+    <Link
+      href={CHOOSE_CAMPUS_HREF}
+      aria-label={campus ? `Change campus (now ${universityName(campus)})` : "Choose your campus"}
+      className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[0.875rem] font-semibold glass text-ink no-underline transition-colors hover:bg-overlay/20 max-sm:w-9 max-sm:justify-center max-sm:px-0"
     >
       <MapPin aria-hidden className="size-4" />
       <span className="max-sm:sr-only">
-        {saved ? universityName(saved.slug) : "Find your campus"}
+        {campus ? universityName(campus) : "Choose your campus"}
       </span>
-    </button>
+    </Link>
   );
 }

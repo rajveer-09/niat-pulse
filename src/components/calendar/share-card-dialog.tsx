@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import { Copy, Download, Share2 } from "lucide-react";
@@ -31,7 +31,7 @@ export function ShareCardDialog({
     try {
       await navigator.share({
         files: [file],
-        title: "NIAT Pulse",
+        title: "NIAT Campuswise Calendar",
         text: "Every campus, every day.",
       });
     } catch {
@@ -57,7 +57,7 @@ export function ShareCardDialog({
           Share card
         </DialogTitle>
         <DialogDescription className="-mt-2 text-ink-2">
-          Today on NIAT Pulse, ready for WhatsApp or Instagram.
+          Today on NIAT Campuswise Calendar, ready for WhatsApp or Instagram.
         </DialogDescription>
         <div className="overflow-hidden rounded-2xl border border-overlay/10 bg-black/30">
           {card ? (

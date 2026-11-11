@@ -1,9 +1,9 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 import "server-only";
 
 import { timingSafeEqual } from "node:crypto";
 
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
 import type { Horizon } from "@/domain/horizon";
@@ -15,7 +15,7 @@ import type {
   PublicNote,
   PublicUniversity,
 } from "@/features/calendar/types";
-import { publicCalendar } from "@/features/calendar/public-view";
+import { campusCalendar, publicCalendar } from "@/features/calendar/public-view";
 import { getDb } from "@/server/db/client";
 import { notes, settings, universities, universityBatches } from "@/server/db/schema";
 
@@ -104,6 +104,42 @@ export async function getPublicCalendar(horizon: Horizon): Promise<CalendarData>
   cacheTag(CALENDAR_TAG);
   cacheLife("minutes");
   return publicCalendar(await loadCalendar(horizon));
+}
+
+/**
+ * One campus's public calendar (client, 11 Nov 2026): the public picks a campus first and only ever
+ * receives that campus's events, never every college's. null for a campus that isn't on the
+ * calendar. Cached per campus, cleared with the rest of the calendar.
+ */
+export async function getPublicCampusCalendar(
+  slug: string,
+  horizon: Horizon,
+): Promise<CalendarData | null> {
+  "use cache";
+  cacheTag(CALENDAR_TAG);
+  cacheLife("minutes");
+  return campusCalendar(await getPublicCalendar(horizon), slug);
+}
+
+/** A campus's display name for page titles, or null if it isn't on the calendar. */
+export async function getPublicCampusName(slug: string): Promise<string | null> {
+  "use cache";
+  cacheTag(CALENDAR_TAG);
+  cacheLife("hours");
+  const [row] = await getDb()
+    .select({ name: universities.name })
+    .from(universities)
+    .where(and(eq(universities.slug, slug), eq(universities.active, true)))
+    .limit(1);
+  return row ? titleCase(row.name) : null;
+}
+
+/** The campuses a visitor can choose from: names, places and batches only, no events. */
+export async function getPublicCampuses(horizon: Horizon): Promise<PublicUniversity[]> {
+  "use cache";
+  cacheTag(CALENDAR_TAG);
+  cacheLife("minutes");
+  return (await getPublicCalendar(horizon)).universities.filter((u) => u.batches.length > 0);
 }
 
 /**

@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import { useSearchParams } from "next/navigation";
@@ -13,7 +13,7 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useSta
 
 import type { DateStr } from "@/domain/types";
 
-import { type ActivityFilter, type Filters, matchesFilters } from "./filters";
+import { type ActivityFilter, type Filters, hasActiveFilters, matchesFilters } from "./filters";
 import type { Actor } from "@/domain/permissions";
 
 import type {
@@ -37,8 +37,13 @@ interface CalendarContextValue {
   data: CalendarData;
   /** Today in IST, from the server, so server and browser agree. */
   today: DateStr;
-  /** "" for the public calendar at the site root, "/app" for the team app. */
+  /** "/<campus>" for the public calendar, "/app" for the team app. */
   basePath: string;
+  /**
+   * The public visitor's campus (client, 11 Nov 2026): every screen shows that campus only, as if
+   * the University filter were set and locked. null in the team app.
+   */
+  campus: string | null;
   universityName: (slug: string) => string;
   universityBySlug: Map<string, PublicUniversity>;
   eventById: Map<string, PublicEvent>;
@@ -62,6 +67,7 @@ export function CalendarProvider({
   data,
   today,
   basePath,
+  campus = null,
   viewer = PUBLIC_VIEWER,
   internal = null,
   children,
@@ -69,6 +75,7 @@ export function CalendarProvider({
   data: CalendarData;
   today: DateStr;
   basePath: string;
+  campus?: string | null;
   viewer?: Viewer;
   internal?: InternalData | null;
   children: ReactNode;
@@ -107,6 +114,7 @@ export function CalendarProvider({
       data: patched,
       today,
       basePath,
+      campus,
       universityBySlug,
       universityName: (slug) => universityBySlug.get(slug)?.name ?? slug,
       eventById: new Map(patched.events.map((e) => [e.id, e])),
@@ -122,7 +130,7 @@ export function CalendarProvider({
       editor,
       openEditor,
     };
-  }, [data, patches, today, basePath, viewer, internal, patchEvent, dropPatch, editor]);
+  }, [data, patches, today, basePath, campus, viewer, internal, patchEvent, dropPatch, editor]);
   return <CalendarContext.Provider value={value}>{children}</CalendarContext.Provider>;
 }
 
@@ -153,8 +161,10 @@ export const FILTER_KEYS = Object.keys(filterParsers);
 
 export function useFilters() {
   const [values, setValues] = useQueryStates(filterParsers, { history: "replace" });
+  // A public visitor's campus wins over any ?uni= in the address
+  const campus = useContext(CalendarContext)?.campus ?? null;
   const filters: Filters = {
-    uni: values.uni,
+    uni: campus ?? values.uni,
     batch: values.batch,
     type: values.type as ActivityFilter | null,
     q: values.q,
@@ -171,7 +181,9 @@ export function useFilters() {
     () => setValues({ uni: null, batch: null, type: null, q: null }),
     [setValues],
   );
-  return { filters, setFilters, clearFilters };
+  /** Filters the viewer chose (a public visitor's campus isn't one). */
+  const active = hasActiveFilters(campus ? { ...filters, uni: null } : filters);
+  return { filters, setFilters, clearFilters, active, campusLocked: campus !== null };
 }
 
 /** Events after the global filters. The month donut passes ignoreType (§7.1). */
@@ -199,6 +211,7 @@ export function useTabHref() {
     (path: string, extra: Record<string, string | null> = {}) => {
       const next = new URLSearchParams();
       for (const k of FILTER_KEYS) {
+        if (k === "uni" && basePath !== "/app") continue; // the campus is in the path
         const v = params.get(k);
         if (v) next.set(k, v);
       }
@@ -207,7 +220,6 @@ export function useTabHref() {
         else next.set(k, v);
       }
       const qs = next.toString();
-      // At the site root the Today tab is "/", not an empty link
       return `${basePath}${path || (basePath ? "" : "/")}${qs ? `?${qs}` : ""}`;
     },
     [basePath, params],

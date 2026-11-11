@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * §7.6 Needs attention and the §7.1 tile count. Pure; unit tested.
  */
@@ -107,3 +107,65 @@ export function touchesAny(e: PublicEvent, slugs: readonly string[]): boolean {
 }
 
 export { addDays };
+
+/**
+ * Needs attention after the screen's filters (client, 11 Nov 2026). Event lists keep only events
+ * the filters let through (\`shown\`); the planning list follows University and Batch. The count is
+ * worked out again from what is left.
+ */
+export function filterAttention(
+  a: AttentionResult,
+  f: { shown: ReadonlySet<string>; uni: string | null; batch: number | null },
+): AttentionResult {
+  const didntHappen = a.didntHappen.filter((e) => f.shown.has(e.id));
+  const awaiting = a.awaiting.filter((x) => f.shown.has(x.event.id));
+  const notPlanned = a.notPlanned.filter(
+    (h) => (!f.uni || h.universityId === f.uni) && (f.batch === null || h.batch === f.batch),
+  );
+  const datesNotFixed = a.datesNotFixed
+    .map((g) => ({ ...g, events: g.events.filter((e) => f.shown.has(e.id)) }))
+    .filter((g) => g.events.length > 0);
+  return {
+    didntHappen,
+    awaiting,
+    notPlanned,
+    datesNotFixed,
+    count:
+      didntHappen.length +
+      awaiting.filter((x) => x.overdue).length +
+      notPlanned.filter((h) => h.health === "not_planned").length,
+  };
+}
+
+/** Open items per campus for the Needs attention chart, most first. */
+export interface CampusAttention {
+  slug: string;
+  didntHappen: number;
+  toConfirm: number;
+  notPlanned: number;
+  datesNotFixed: number;
+  total: number;
+}
+
+export function attentionByCampus(a: AttentionResult, limit = 8): CampusAttention[] {
+  const by = new Map<string, CampusAttention>();
+  const row = (slug: string) => {
+    let r = by.get(slug);
+    if (!r) {
+      r = { slug, didntHappen: 0, toConfirm: 0, notPlanned: 0, datesNotFixed: 0, total: 0 };
+      by.set(slug, r);
+    }
+    return r;
+  };
+  for (const e of a.didntHappen) for (const s of e.universityIds) row(s).didntHappen++;
+  for (const { event } of a.awaiting) for (const s of event.universityIds) row(s).toConfirm++;
+  for (const h of a.notPlanned) row(h.universityId).notPlanned++;
+  for (const g of a.datesNotFixed)
+    for (const e of g.events) for (const s of e.universityIds) row(s).datesNotFixed++;
+  const all = [...by.values()];
+  for (const r of all) r.total = r.didntHappen + r.toConfirm + r.notPlanned + r.datesNotFixed;
+  return all
+    .filter((r) => r.total > 0)
+    .sort((x, y) => y.total - x.total || x.slug.localeCompare(y.slug))
+    .slice(0, limit);
+}

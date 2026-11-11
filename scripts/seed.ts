@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  *   npm run db:seed                reference data (notes, keywords, settings, national holidays)
  *   npm run db:seed -- --demo      + fake demo universities and ~2,500 events (empty database only)

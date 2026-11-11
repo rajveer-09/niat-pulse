@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use server";
 
 import { randomUUID } from "node:crypto";
@@ -119,6 +119,32 @@ async function audit(
     objectId,
     before: before ?? null,
     after: after ?? null,
+  });
+}
+
+/**
+ * The remark someone wrote in the confirmation for a status change (user, 11 Nov 2026), saved in
+ * the same transaction as the change. Required for undo, optional otherwise.
+ */
+function remarkText(raw: string | undefined, required: boolean): string | null | { error: string } {
+  const text = (raw ?? "").trim();
+  if (!text) return required ? { error: "Write a remark: say why." } : null;
+  if (text.length > 1000) return { error: "A remark can be at most 1,000 characters." };
+  return text;
+}
+
+async function saveRemark(tx: Tx, eventId: string, personId: string, text: string | null) {
+  if (!text) return;
+  const [r] = await tx
+    .insert(remarks)
+    .values({ eventId, authorId: personId, text })
+    .returning({ id: remarks.id });
+  await tx.insert(auditLog).values({
+    personId,
+    action: "remark.add",
+    objectType: "remark",
+    objectId: r.id,
+    after: { eventId },
   });
 }
 
@@ -298,10 +324,13 @@ async function forStatusChange(eventId: string) {
 }
 
 /** Mark as done (§9.1 Awaiting confirmation → Done). */
-export async function markDone(eventId: string): Promise<ActionResult> {
+export async function markDone(eventId: string, remark?: string): Promise<ActionResult> {
+  const note = remarkText(remark, false);
+  if (note && typeof note === "object") return fail(note.error);
   const c = await forStatusChange(eventId);
   if ("error" in c) return fail(c.error!);
   await withPerson(c.actor, async (tx) => {
+    await saveRemark(tx, eventId, c.person.id, note);
     await tx
       .update(events)
       .set({ recordedStatus: "done", updatedBy: c.person.id, editedInAppAt: new Date() })
@@ -437,13 +466,17 @@ export async function revertStatus(
  */
 export async function undoStatus(
   eventId: string,
+  remark: string,
 ): Promise<ActionResult<{ removedNewDates: boolean }>> {
+  const note = remarkText(remark, true);
+  if (note && typeof note === "object") return fail(note.error);
   const c = await forStatusChange(eventId);
   if ("error" in c) return fail(c.error!);
   const { event, person, actor } = c;
   if (!event.recordedStatus) return fail("There's nothing to undo on this event.");
 
   const removedNewDates = await withPerson(actor, async (tx) => {
+    await saveRemark(tx, eventId, person.id, note);
     let removed = false;
     if (event.recordedStatus === "rescheduled" && event.rescheduledToId) {
       const [next] = await tx
@@ -513,10 +546,17 @@ export async function bulkUndoDone(eventIds: string[]): Promise<ActionResult<{ c
 }
 
 /** Close a "didn't happen" item without rescheduling, so it leaves Needs attention (§3). */
-export async function setResolved(eventId: string, resolved: boolean): Promise<ActionResult> {
+export async function setResolved(
+  eventId: string,
+  resolved: boolean,
+  remark?: string,
+): Promise<ActionResult> {
+  const note = remarkText(remark, false);
+  if (note && typeof note === "object") return fail(note.error);
   const c = await forStatusChange(eventId);
   if ("error" in c) return fail(c.error!);
   await withPerson(c.actor, async (tx) => {
+    await saveRemark(tx, eventId, c.person.id, note);
     await tx
       .update(events)
       .set({
@@ -534,7 +574,10 @@ export async function setResolved(eventId: string, resolved: boolean): Promise<A
 /** Bulk "Mark done" from the Events list (ops and admin, §7.4). */
 export async function bulkMarkDone(
   eventIds: string[],
+  remark?: string,
 ): Promise<ActionResult<{ count: number; ids: string[] }>> {
+  const note = remarkText(remark, false);
+  if (note && typeof note === "object") return fail(note.error);
   const auth = await signedIn();
   if ("error" in auth) return fail(auth.error);
   if (!can(auth.actor, "bulk_edit")) return fail(NOT_ALLOWED);
@@ -545,7 +588,8 @@ export async function bulkMarkDone(
       .set({ recordedStatus: "done", updatedBy: auth.person.id, editedInAppAt: new Date() })
       .where(and(inArray(events.id, ids), isNull(events.deletedAt), isNull(events.recordedStatus)))
       .returning({ id: events.id });
-    for (const d of done)
+    for (const d of done) {
+      await saveRemark(tx, d.id, auth.person.id, note);
       await audit(
         tx,
         auth.person.id,
@@ -554,6 +598,7 @@ export async function bulkMarkDone(
         { recordedStatus: null },
         { recordedStatus: "done", bulk: true },
       );
+    }
     return done.map((d) => d.id);
   });
   changed();

@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import localFont from "next/font/local";
@@ -24,12 +24,10 @@ const satoshi = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: "NIAT Pulse", template: "%s · NIAT Pulse" },
-  description: "Every campus, every day: one activity calendar for all NIAT campuses.",
-  authors: [{ name: "Rajveer Sharma" }],
-  creator: "Rajveer Sharma",
+  title: { default: "NIAT Campuswise Calendar", template: "%s · NIAT Campuswise Calendar" },
+  description: "Classes, exams, events and holidays at every NIAT campus, in one calendar.",
   publisher: "NxtWave",
-  applicationName: "NIAT Pulse",
+  applicationName: "NIAT Campuswise Calendar",
   // Not listed by default; the public calendar's layout (app/(public)) opts in. The team app,
   // sign-in and the API also send an X-Robots-Tag header (next.config.ts).
   robots: {

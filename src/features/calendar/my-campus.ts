@@ -1,12 +1,14 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 /**
- * "My campus" (UI_REVAMP_PLAN.md §4): a student picks their university and batch once; it's
- * remembered on that device only (localStorage), never sent anywhere, and works without sign-in.
- * Also holds whether the "Find your campus" picker is open, so any screen can open it.
+ * "My campus": a visitor picks their university (and batch) once and the public calendar opens at
+ * that campus's own pages (/<campus>, client 11 Nov 2026). The choice is kept in localStorage,
+ * plus a small cookie with just the campus so the site root can forward straight to it.
  */
 import { useSyncExternalStore } from "react";
+
+import { CAMPUS_COOKIE } from "./campus-link";
 
 export interface MyCampus {
   slug: string;
@@ -14,8 +16,8 @@ export interface MyCampus {
 }
 
 const KEY = "niat-pulse.my-campus";
+
 const listeners = new Set<() => void>();
-let pickerOpen = false;
 let cached: { raw: string | null; value: MyCampus | null } = { raw: null, value: null };
 
 function emit() {
@@ -55,23 +57,13 @@ export function setMyCampus(value: MyCampus | null) {
   } catch {
     /* storage blocked: ignore */
   }
+  document.cookie = value
+    ? `${CAMPUS_COOKIE}=${encodeURIComponent(value.slug)}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`
+    : `${CAMPUS_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; Secure`;
   emit();
 }
 
 /** The saved campus, or null. Always null on the server and in the first render (no flash of wrong data). */
 export function useMyCampus(): MyCampus | null {
   return useSyncExternalStore(subscribe, read, () => null);
-}
-
-export function openCampusPicker(open = true) {
-  pickerOpen = open;
-  emit();
-}
-
-export function useCampusPickerOpen(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => pickerOpen,
-    () => false,
-  );
 }

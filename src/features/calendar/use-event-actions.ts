@@ -1,14 +1,12 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import { toast } from "sonner";
 
 import {
   bulkMarkDone as bulkMarkDoneAction,
-  bulkUndoDone,
   markDone as markDoneAction,
   restoreEvent,
-  revertStatus,
   setResolved,
   undoStatus as undoStatusAction,
 } from "@/server/actions/events";
@@ -17,58 +15,32 @@ import { useCalendar } from "./context";
 import type { PublicEvent } from "./types";
 
 /**
- * Event actions with instant feedback (§6.6): the change shows at once, a toast confirms it with
- * Undo for 10 seconds, and it rolls back with a message if saving fails. After that, "Undo" in the
- * event drawer (and on Needs attention) takes a status back at any time (undoStatus).
+ * Event actions with instant feedback (§6.6): the change shows at once and rolls back with a
+ * message if saving fails. Status changes are confirmed first, with a remark (askToConfirm,
+ * user 11 Nov 2026); taking one back is "Undo" on the event, which asks again. Each returns
+ * whether it worked.
  */
 export function useEventActions() {
   const { patchEvent, dropPatch } = useCalendar();
 
-  const undoable = (message: string, undo: () => Promise<{ ok: boolean; error?: string }>) =>
-    toast.success(message, {
-      duration: 10_000,
-      action: {
-        label: "Undo",
-        onClick: async () => {
-          const r = await undo();
-          if (!r.ok) toast.error(r.error ?? "Couldn't undo");
-        },
-      },
-    });
-
   return {
-    async markDone(e: PublicEvent) {
-      const previous = e.recordedStatus;
+    async markDone(e: PublicEvent, remark?: string) {
       patchEvent(e.id, { recordedStatus: "done" });
-      const r = await markDoneAction(e.id);
+      const r = await markDoneAction(e.id, remark);
       if (!r.ok) {
         dropPatch(e.id);
         toast.error(r.error);
-        return;
+        return false;
       }
-      undoable(`Marked as done: ${e.title}`, () => {
-        patchEvent(e.id, { recordedStatus: previous });
-        return revertStatus(e.id, previous);
-      });
+      toast.success(`Marked as done: ${e.title}`);
+      return true;
     },
 
-    async clearStatus(e: PublicEvent) {
+    /** Undo: "Done", "Didn't happen" or a reschedule, back to no recorded status. */
+    async undoStatus(e: PublicEvent, remark: string) {
       const previous = e.recordedStatus;
       patchEvent(e.id, { recordedStatus: null });
-      const r = await revertStatus(e.id, null);
-      if (!r.ok) {
-        dropPatch(e.id);
-        toast.error(r.error);
-        return;
-      }
-      undoable(`Status undone: ${e.title}`, () => revertStatus(e.id, previous));
-    },
-
-    /** Undo later: "Done", "Didn't happen" or a reschedule, back to no recorded status. */
-    async undoStatus(e: PublicEvent) {
-      const previous = e.recordedStatus;
-      patchEvent(e.id, { recordedStatus: null });
-      const r = await undoStatusAction(e.id);
+      const r = await undoStatusAction(e.id, remark);
       if (!r.ok) {
         patchEvent(e.id, { recordedStatus: previous });
         toast.error(r.error);
@@ -82,42 +54,46 @@ export function useEventActions() {
       return true;
     },
 
-    async close(e: PublicEvent) {
-      const r = await setResolved(e.id, true);
-      if (!r.ok) return void toast.error(r.error);
-      undoable(`Closed: ${e.title}`, () => setResolved(e.id, false));
+    async close(e: PublicEvent, remark?: string) {
+      const r = await setResolved(e.id, true, remark);
+      if (!r.ok) {
+        toast.error(r.error);
+        return false;
+      }
+      toast.success(`Closed: ${e.title}`);
+      return true;
     },
 
-    async bulkMarkDone(ids: string[]) {
+    async bulkMarkDone(ids: string[], remark?: string) {
       for (const id of ids) patchEvent(id, { recordedStatus: "done" });
-      const r = await bulkMarkDoneAction(ids);
+      const r = await bulkMarkDoneAction(ids, remark);
       if (!r.ok) {
         ids.forEach(dropPatch);
         toast.error(r.error);
         return false;
       }
-      const changed = r.ids;
-      undoable(`${r.count} ${r.count === 1 ? "event" : "events"} marked as done`, async () => {
-        for (const id of changed) patchEvent(id, { recordedStatus: null });
-        return bulkUndoDone(changed);
-      });
+      toast.success(`${r.count} ${r.count === 1 ? "event" : "events"} marked as done`);
       return true;
     },
 
-    /** After a delete: Undo restores it. */
+    /** After a delete (asked first, with a reason): Undo restores it. */
     deleted(e: PublicEvent) {
-      undoable(`Removed: ${e.title}`, () => restoreEvent(e.id));
+      toast.success(`Removed: ${e.title}`, {
+        duration: 10_000,
+        action: {
+          label: "Undo",
+          onClick: async () => {
+            const r = await restoreEvent(e.id);
+            if (!r.ok) toast.error(r.error ?? "Couldn't undo");
+          },
+        },
+      });
     },
 
-    /** After "Didn't happen": Undo puts the status back (the remark stays, §9.3). */
+    /** After "Didn't happen" (asked with a reason and remark). Undo is on the event, asked again. */
     didntHappen(e: PublicEvent, createdEventId: string | null) {
-      const previous = e.recordedStatus;
-      undoable(
+      toast.success(
         createdEventId ? `Rescheduled: ${e.title}` : `Marked as didn't happen: ${e.title}`,
-        () => {
-          patchEvent(e.id, { recordedStatus: previous });
-          return revertStatus(e.id, previous, createdEventId);
-        },
       );
     },
   };

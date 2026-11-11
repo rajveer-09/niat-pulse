@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Writes a sample sheet to exercise the importer end to end.
  *   npx tsx scripts/make-sample-sheet.ts <output.xlsx>          a messy table (one row per event)

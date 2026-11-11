@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Plain-language wording for dates (§6.1, §20). Never "TBD" or "N/A". Day first everywhere
  * so the format is the same on every screen: "7 Nov", "4–7 Nov", "30 Nov – 2 Dec".

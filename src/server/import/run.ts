@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Planning and applying a prepared import against the database, batch by batch (§15.3).
  *
@@ -21,6 +21,7 @@ import {
 import {
   createUniversityMatcher,
   type ImportPlan,
+  mergeSharedHolidays,
   planImport,
   type summarisePlan,
   type UniversityRef,
@@ -58,6 +59,9 @@ export async function planPrepared(
     else if (known.has(target)) extended.find((u) => u.id === target)!.aliases.push(name);
   }
   const matchUniversity = createUniversityMatcher(extended);
+  const inactiveUniversities = new Set(
+    universities.filter((u) => u.active === false).map((u) => u.id),
+  );
 
   const batches: BatchPlan[] = [];
   for (const b of prepared.batches) {
@@ -68,12 +72,14 @@ export async function planPrepared(
         skipped: b.skipped,
         batch: b.batch,
         matchUniversity,
+        inactiveUniversities,
         existing: await loadExistingEvents(db, b.batch),
         universitiesWithBatch: await loadUniversitiesWithBatch(db, b.batch),
         includeConflicts,
       }),
     });
   }
+  mergeSharedHolidays(batches);
   return { universities, batches };
 }
 

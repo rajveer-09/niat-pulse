@@ -1,7 +1,8 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import { CalendarClock, Check, ChevronDown, type LucideIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
 
@@ -11,18 +12,29 @@ import { EASE_OUT, m } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { formatEventDates, plural } from "@/domain/format";
 import { can } from "@/domain/permissions";
-import { needsAttention } from "@/features/calendar/attention";
-import { useCalendar, useOpenEvent, useTabHref } from "@/features/calendar/context";
+import { type Category, CATEGORY_LABELS } from "@/domain/types";
+import { filterAttention, needsAttention } from "@/features/calendar/attention";
+import {
+  useCalendar,
+  useFilteredEvents,
+  useFilters,
+  useOpenEvent,
+  useTabHref,
+} from "@/features/calendar/context";
 import { monthLabel, placeLabel } from "@/features/calendar/selectors";
-import type { PublicEvent } from "@/features/calendar/types";
-import { useEventActions } from "@/features/calendar/use-event-actions";
+import type { PublicEvent, PublicNote } from "@/features/calendar/types";
+import { askToConfirm } from "@/features/calendar/confirm-action";
 import { REASON_LABEL } from "@/features/events/input";
 import { healthReason } from "@/features/calendar/universities";
 import { cn } from "@/lib/utils";
 
+import { CATEGORY_ICON, CATEGORY_TEXT } from "./cards";
 import { HEALTH_ICON, STATUS_ICON } from "./icons";
 import { BannerChip, CompactBanner, PageTop } from "./page-banner";
 import { UndoStatusButton } from "./undo-status";
+
+// Ops and admins only, so loaded on demand
+const NoteDialog = dynamic(() => import("./note-dialog").then((m) => m.NoteDialog));
 
 const SHOW_FIRST = 8;
 
@@ -133,6 +145,17 @@ function Row({
   );
 }
 
+/** The event's type on its row (client, 11 Nov 2026: categories in Needs attention). */
+function TypeTag({ category }: { category: Category }) {
+  const Icon = CATEGORY_ICON[category];
+  return (
+    <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-overlay/[.06] py-0.5 pr-2 pl-1.5 align-[1px] text-[0.75rem] font-semibold text-ink-2">
+      <Icon aria-hidden className={cn("size-3.5", CATEGORY_TEXT[category])} />
+      {CATEGORY_LABELS[category]}
+    </span>
+  );
+}
+
 /** Shown when nothing is left: a one-time pop, never a loop (UI_REVAMP_PLAN.md §6). */
 function AllClear() {
   return (
@@ -166,24 +189,63 @@ export function AttentionView() {
   const { data, internal, today, viewer, actor, universityName, openEditor } = useCalendar();
   const [, openEvent] = useOpenEvent();
   const href = useTabHref();
-  const actions = useEventActions();
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [editingNote, setEditingNote] = useState<PublicNote | null>(null);
+  const canEditNotes = can(actor, "manage_reference");
   const scopeSlugs =
     viewer.kind === "person" && viewer.role === "campus_contact" ? viewer.universitySlugs : null;
+  // The filter bar works here too (client, 11 Nov 2026)
+  const { filters } = useFilters();
+  const filtered = useFilteredEvents();
+  const shownIds = useMemo(() => new Set(filtered.map((e) => e.id)), [filtered]);
   const a = useMemo(
     () =>
-      needsAttention({
-        events: data.events,
-        meta: internal?.meta ?? {},
-        universities: data.universities,
-        today,
-        scopeSlugs,
-      }),
-    [data, internal, today, scopeSlugs],
+      filterAttention(
+        needsAttention({
+          events: data.events,
+          meta: internal?.meta ?? {},
+          universities: data.universities,
+          today,
+          scopeSlugs,
+        }),
+        { shown: shownIds, uni: filters.uni, batch: filters.batch },
+      ),
+    [data, internal, today, scopeSlugs, shownIds, filters.uni, filters.batch],
   );
   const month = monthLabel(today.slice(0, 7)).split(" ")[0];
   const total =
-    a.didntHappen.length + a.awaiting.length + a.notPlanned.length + a.datesNotFixed.length;
+    a.didntHappen.length +
+    a.awaiting.length +
+    a.notPlanned.length +
+    a.datesNotFixed.length +
+    data.notes.length;
+  // Heads-up notes (external events, dates not fixed): their one home (user, 11 Nov 2026)
+  const noteRows = data.notes.map((n) => (
+    <li key={`note-${n.id}`} className="px-4 py-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <p className="flex-1">
+          <CalendarClock
+            aria-hidden
+            className="mr-3 inline size-[1.125rem] align-[-3px] text-status-amber"
+          />
+          <span className="mr-2 inline-flex items-center rounded-full bg-status-amber-bg px-2 py-0.5 align-[1px] text-[0.75rem] font-semibold text-status-amber-fg">
+            Heads-up
+          </span>
+          <span className="font-medium">{n.title}</span>
+          <span className="text-ink-2">
+            {" "}
+            ·{" "}
+            {[n.isExternal ? "External" : null, n.whenText, n.audience].filter(Boolean).join(" · ")}
+          </span>
+        </p>
+        {canEditNotes && (
+          <Button variant="outline" size="lg" onClick={() => setEditingNote(n)}>
+            {n.startDate ? "Edit" : "Add dates"}
+          </Button>
+        )}
+      </div>
+    </li>
+  ));
   const may = (e: PublicEvent) =>
     can(actor, "mark_status", { scope: e.scope, universityIds: e.universityIds });
   const where = (e: PublicEvent) =>
@@ -192,7 +254,6 @@ export function AttentionView() {
   return (
     <div className="flex flex-col gap-5">
       <PageTop
-        filters={false}
         banner={
           <CompactBanner
             eyebrow="Needs attention"
@@ -255,7 +316,11 @@ export function AttentionView() {
                       >
                         Reschedule
                       </Button>
-                      <Button variant="ghost" size="lg" onClick={() => actions.close(e)}>
+                      <Button
+                        variant="ghost"
+                        size="lg"
+                        onClick={() => askToConfirm({ kind: "close", event: e })}
+                      >
                         Close
                       </Button>
                       {/* Marked by mistake? Take it back */}
@@ -269,6 +334,7 @@ export function AttentionView() {
               }
             >
               <p>
+                <TypeTag category={e.category} />
                 <span className="font-medium">{where(e)}</span> · {e.title} · {formatEventDates(e)}
               </p>
               {last && (
@@ -292,7 +358,11 @@ export function AttentionView() {
             actions={
               may(e) ? (
                 <>
-                  <Button variant="outline" size="lg" onClick={() => actions.markDone(e)}>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => askToConfirm({ kind: "done", event: e })}
+                  >
                     Yes, done
                   </Button>
                   <Button
@@ -311,6 +381,7 @@ export function AttentionView() {
             }
           >
             <p>
+              <TypeTag category={e.category} />
               <span className="font-medium">{where(e)}</span> · {e.title} · ended{" "}
               {daysSinceEnd === 1 ? "yesterday" : `${daysSinceEnd} days ago`}
               {overdue && (
@@ -368,90 +439,98 @@ export function AttentionView() {
         ))}
       </Section>
 
-      <Section title="Dates not fixed yet" count={a.datesNotFixed.length}>
-        {a.datesNotFixed.map((g) => {
-          const single = g.events.length === 1 ? g.events[0] : null;
-          return (
-            <li key={g.title} className="px-4 py-3">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <p className="flex-1">
-                  <CalendarClock
-                    aria-hidden
-                    className="mr-3 inline size-[1.125rem] align-[-3px] text-status-amber"
-                  />
-                  <span className="font-medium">{g.title}</span>
-                  <span className="text-ink-2">
-                    {" "}
-                    ·{" "}
-                    {single
-                      ? where(single)
-                      : plural(
-                          new Set(g.events.flatMap((e) => e.universityIds)).size,
-                          "campus",
-                          "campuses",
-                        )}
-                  </span>
-                </p>
-                {single ? (
-                  can(actor, "edit_event", {
-                    scope: single.scope,
-                    universityIds: single.universityIds,
-                  }) && (
+      <Section
+        title="Heads-up and dates not fixed"
+        count={data.notes.length + a.datesNotFixed.length}
+      >
+        {[
+          ...noteRows,
+          ...a.datesNotFixed.map((g) => {
+            const single = g.events.length === 1 ? g.events[0] : null;
+            return (
+              <li key={g.title} className="px-4 py-3">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <p className="flex-1">
+                    <CalendarClock
+                      aria-hidden
+                      className="mr-3 inline size-[1.125rem] align-[-3px] text-status-amber"
+                    />
+                    <TypeTag category={g.events[0].category} />
+                    <span className="font-medium">{g.title}</span>
+                    <span className="text-ink-2">
+                      {" "}
+                      ·{" "}
+                      {single
+                        ? where(single)
+                        : plural(
+                            new Set(g.events.flatMap((e) => e.universityIds)).size,
+                            "campus",
+                            "campuses",
+                          )}
+                    </span>
+                  </p>
+                  {single ? (
+                    can(actor, "edit_event", {
+                      scope: single.scope,
+                      universityIds: single.universityIds,
+                    }) && (
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        onClick={() => openEditor({ kind: "edit", eventId: single.id })}
+                      >
+                        Add dates
+                      </Button>
+                    )
+                  ) : (
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="lg"
-                      onClick={() => openEditor({ kind: "edit", eventId: single.id })}
+                      onClick={() => setOpenGroup((o) => (o === g.title ? null : g.title))}
+                      aria-expanded={openGroup === g.title}
                     >
-                      Add dates
+                      {openGroup === g.title ? "Show fewer" : `Show all ${g.events.length}`}
                     </Button>
-                  )
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="lg"
-                    onClick={() => setOpenGroup((o) => (o === g.title ? null : g.title))}
-                    aria-expanded={openGroup === g.title}
-                  >
-                    {openGroup === g.title ? "Show fewer" : `Show all ${g.events.length}`}
-                  </Button>
+                  )}
+                </div>
+                {openGroup === g.title && (
+                  <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                    {g.events.map((e) => (
+                      <li
+                        key={e.id}
+                        className="flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-surface-2"
+                      >
+                        <span className="truncate text-small">{where(e)}</span>
+                        {can(actor, "edit_event", {
+                          scope: e.scope,
+                          universityIds: e.universityIds,
+                        }) ? (
+                          <button
+                            type="button"
+                            className="shrink-0 text-small font-medium underline underline-offset-4"
+                            onClick={() => openEditor({ kind: "edit", eventId: e.id })}
+                          >
+                            Add dates
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="shrink-0 text-small underline underline-offset-4"
+                            onClick={() => openEvent(e.id)}
+                          >
+                            Open
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </div>
-              {openGroup === g.title && (
-                <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-                  {g.events.map((e) => (
-                    <li
-                      key={e.id}
-                      className="flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-surface-2"
-                    >
-                      <span className="truncate text-small">{where(e)}</span>
-                      {can(actor, "edit_event", {
-                        scope: e.scope,
-                        universityIds: e.universityIds,
-                      }) ? (
-                        <button
-                          type="button"
-                          className="shrink-0 text-small font-medium underline underline-offset-4"
-                          onClick={() => openEditor({ kind: "edit", eventId: e.id })}
-                        >
-                          Add dates
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="shrink-0 text-small underline underline-offset-4"
-                          onClick={() => openEvent(e.id)}
-                        >
-                          Open
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          );
-        })}
+              </li>
+            );
+          }),
+        ]}
       </Section>
+      <NoteDialog note={editingNote} onClose={() => setEditingNote(null)} />
     </div>
   );
 }

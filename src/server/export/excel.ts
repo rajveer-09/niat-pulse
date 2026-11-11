@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 import ExcelJS from "exceljs";
 
 /**
@@ -24,7 +24,7 @@ export async function buildWorkbook<T>(
   note: string,
 ) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "NIAT Pulse";
+  wb.creator = "NIAT Campuswise Calendar";
   wb.created = new Date();
   const ws = wb.addWorksheet(sheetName, { views: [{ state: "frozen", ySplit: 2 }] });
   ws.addRow([note]).font = { italic: true, color: { argb: "FF5B6678" } };

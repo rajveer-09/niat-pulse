@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Applying and undoing imports (§12 "Import & data", §15.3). Every change an import makes is
  * recorded in import_changes so "Undo last import" can reverse it exactly, and one audit row is
@@ -41,12 +41,17 @@ function chunks<T>(items: readonly T[]): T[][] {
 
 export async function loadUniversities(db: Db | Tx): Promise<UniversityRef[]> {
   const rows = await db
-    .select({ id: universities.id, name: universities.name, alias: universityAliases.alias })
+    .select({
+      id: universities.id,
+      name: universities.name,
+      active: universities.active,
+      alias: universityAliases.alias,
+    })
     .from(universities)
     .leftJoin(universityAliases, eq(universityAliases.universityId, universities.id));
   const byId = new Map<string, UniversityRef & { aliases: string[] }>();
   for (const r of rows) {
-    const u = byId.get(r.id) ?? { id: r.id, name: r.name, aliases: [] };
+    const u = byId.get(r.id) ?? { id: r.id, name: r.name, active: r.active, aliases: [] };
     if (r.alias) u.aliases.push(r.alias);
     byId.set(r.id, u);
   }

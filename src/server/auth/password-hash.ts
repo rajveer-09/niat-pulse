@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Password hashing for the few accounts that sign in with a password (the super admin; everyone
  * else uses one-time codes, §13.2). scrypt with a random 16-byte salt; stored as

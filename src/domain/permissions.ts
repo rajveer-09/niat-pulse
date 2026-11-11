@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * §11 roles and permissions. One function, `can()`, used by every server action and to decide which
  * buttons to show (§4 rule 8: buttons a role can't use are hidden). Hiding a button is only

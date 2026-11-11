@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import type { ReactNode } from "react";
@@ -132,16 +132,6 @@ export function NiatTile({ size = "sm" }: { size?: "sm" | "lg" }) {
   );
 }
 
-/** "Live" for banners about right now: a still green dot and a word. */
-export function LiveBadge() {
-  return (
-    <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-status-green-bg px-2.5 text-[0.75rem] font-semibold tracking-normal text-status-green-fg normal-case">
-      <span className="size-1.5 rounded-full bg-[#4ADE80]" />
-      Live
-    </span>
-  );
-}
-
 /** A glass chip on the banner (signed-in planning summary, counts). Pass href to make it a link. */
 export function BannerChip({
   icon: Icon,
@@ -183,7 +173,6 @@ export function FullBanner({
   aside,
   strip,
   mark,
-  live = false,
 }: {
   eyebrow: ReactNode;
   title: ReactNode;
@@ -192,8 +181,6 @@ export function FullBanner({
   aside?: ReactNode;
   strip?: string[];
   mark?: ReactNode;
-  /** Shows the LIVE badge (pages about right now). */
-  live?: boolean;
 }) {
   return (
     <section
@@ -221,7 +208,6 @@ export function FullBanner({
               </div>
             )}
             <p className="flex animate-rise flex-wrap items-center gap-2.5 text-small font-semibold tracking-[0.14em] text-gold-soft uppercase">
-              {live && <LiveBadge />}
               {eyebrow}
             </p>
             <h1
@@ -253,7 +239,7 @@ export function FullBanner({
       </div>
       {strip && strip.length > 0 && (
         // Still, not a marquee (Quiet crimson): the first few, then how many more
-        <ul aria-label="Live now at" className="relative mt-5 hidden flex-wrap gap-2 md:flex">
+        <ul aria-label="Live today at" className="relative mt-5 hidden flex-wrap gap-2 md:flex">
           {strip.slice(0, 8).map((s) => (
             <li
               key={s}

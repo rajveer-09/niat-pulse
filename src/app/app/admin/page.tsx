@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -41,9 +41,9 @@ async function AdminOverview() {
   const tiles = [
     { key: "people", href: "/app/admin/people", label: "People", value: `${o.people}`, detail: `${o.canSignIn} can sign in` },
     { key: "universities", href: "/app/admin/universities", label: "Universities", value: `${o.activeUniversities}`, detail: `active of ${o.universities}` },
-    { key: "import", href: "/app/admin/import", label: "Imports", value: `${o.imports}`, detail: o.lastImport ? `last ${when(o.lastImport)}` : "none yet" },
-    { key: "categories", href: "/app/admin/categories", label: "Category words", value: `${o.keywords}`, detail: "decide each event's type" },
-    { key: "public_link", href: "/app/admin/public-link", label: "Public calendar", value: o.publicLink ? "On" : "Off", detail: o.publicLink ? "anyone can view it at the site address" : "the public calendar is hidden" },
+    { key: "import", href: "/app/admin/import", label: "Imports", value: `${o.imports}`, detail: o.lastImport ? `Last ${when(o.lastImport)}` : "None yet" },
+    { key: "categories", href: "/app/admin/categories", label: "Category words", value: `${o.keywords}`, detail: "Decide each event's type" },
+    { key: "public_link", href: "/app/admin/public-link", label: "Public calendar", value: o.publicLink ? "On" : "Off", detail: o.publicLink ? "Anyone can view it at the site address" : "the public calendar is hidden" },
   ].filter((t) => allowed.includes(t.key)); // prettier-ignore
 
   return (
@@ -91,7 +91,9 @@ async function AdminOverview() {
                 <li key={i} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5">
                   <span className="w-32 shrink-0 text-small text-ink-3">{when(r.at)}</span>
                   <span className="font-semibold">{r.person ?? "System"}</span>
-                  <span className="text-ink-2">{auditLabel(r.action).toLowerCase()}</span>
+                  <span className="text-ink-2">
+                    {auditLabel(r.action).replace(/^./, (c) => c.toLowerCase())}
+                  </span>
                 </li>
               ))}
             </ul>

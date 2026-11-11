@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -9,7 +9,7 @@ import { adminSections } from "@/domain/permissions";
 import { getCurrentPerson } from "@/server/auth/session";
 
 export const metadata: Metadata = {
-  title: { default: "Admin panel", template: "%s · Admin · NIAT Pulse" },
+  title: { default: "Admin panel", template: "%s · Admin · NIAT Campuswise Calendar" },
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * The rolling planning horizon (spec cover table: "Rolling 3 months"; plan decision #6):
  * the current month plus the next two, worked out in IST. Never hard-coded to Nov–Jan.

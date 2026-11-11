@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * The site's public address for robots.txt and the sitemap: SITE_URL if set (e.g. a custom
  * domain), else Vercel's production address, else localhost.

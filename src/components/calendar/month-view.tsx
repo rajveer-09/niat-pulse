@@ -1,17 +1,15 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import {
   ArrowRight,
   CalendarClock,
-  CalendarPlus,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
+  Pencil,
   Plus,
 } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { parseAsString, useQueryState } from "nuqs";
 import { useMemo, useRef, useState } from "react";
@@ -43,87 +41,34 @@ import {
   weekBands,
   weekBars,
 } from "@/features/calendar/selectors";
-import type { PublicEvent, PublicNote } from "@/features/calendar/types";
+import type { PublicEvent } from "@/features/calendar/types";
 import { cn } from "@/lib/utils";
 
 import { CompactBanner, PageTop } from "./page-banner";
-import { DayCardView, EmptyState, SectionTitle } from "./cards";
+import { DayCardView, SectionTitle } from "./cards";
 import { MonthDonut } from "./month-donut";
-// Ops and admins only, so loaded on demand
-const NoteDialog = dynamic(() => import("./note-dialog").then((m) => m.NoteDialog));
-import { CATEGORY_BG, CategoryDot } from "./primitives";
+import { MonthTable } from "./month-table";
+import { CATEGORY_BG } from "./primitives";
 
 const MAX_LANES = 3;
 const MAX_BANDS = 3;
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const COUNT_CATEGORIES = ["academic", "cocurricular", "extracurricular"] as const;
-
-/** Undated items with the same title, as one expandable line ("Club activity · 31 campuses"). */
-function RailGroup({ title, events }: { title: string; events: PublicEvent[] }) {
-  const { universityName } = useCalendar();
-  const [, openEvent] = useOpenEvent();
-  const [open, setOpen] = useState(false);
-  const where = (e: PublicEvent) =>
-    `${e.scope === "all" ? "All campuses" : e.universityIds.map(universityName).join(", ")}${e.batch ? ` · Batch ${e.batch}` : ""}`;
-  if (events.length === 1) {
-    const e = events[0];
-    return (
-      <li>
-        <button
-          type="button"
-          onClick={() => openEvent(e.id)}
-          className="flex w-full items-start gap-2 rounded-lg border border-dashed bg-surface px-3 py-2 text-left hover:bg-surface-2"
-        >
-          <CategoryDot category={e.category} className="mt-1.5" />
-          <span>
-            <span className="font-medium">{title}</span>
-            <span className="block text-small text-ink-2">{where(e)} · dates not fixed yet</span>
-          </span>
-        </button>
-      </li>
-    );
-  }
-  const unis = [...new Set(events.flatMap((e) => e.universityIds))];
-  const summary =
-    unis.length === 1
-      ? `${universityName(unis[0])} · ${events.length} batches`
-      : `${unis.length} campuses`;
-  return (
-    <li className="rounded-lg border border-dashed bg-surface">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-surface-2"
-      >
-        <CategoryDot category={events[0].category} className="mt-1.5" />
-        <span className="flex-1">
-          <span className="font-medium">{title}</span>
-          <span className="block text-small text-ink-2">{summary} · dates not fixed yet</span>
-        </span>
-        <ChevronDown
-          aria-hidden
-          className={cn("mt-1 size-4 text-ink-3 transition-transform", open && "rotate-180")}
-        />
-      </button>
-      {open && (
-        <ul className="max-h-64 overflow-y-auto border-t px-3 py-1.5">
-          {events.map((e) => (
-            <li key={e.id}>
-              <button
-                type="button"
-                onClick={() => openEvent(e.id)}
-                className="w-full py-1 text-left text-small hover:underline"
-              >
-                {where(e)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </li>
-  );
-}
+/** Category colours as CSS values, for tints mixed into the surface. */
+const CATEGORY_VAR = {
+  academic: "var(--cat-academic)",
+  cocurricular: "var(--cat-cocurricular)",
+  extracurricular: "var(--cat-extracurricular)",
+  holiday: "var(--cat-holiday)",
+} as const;
+const tint = (color: string, pct: number) =>
+  `color-mix(in srgb, ${color} ${pct.toFixed(1)}%, var(--surface))`;
+const LEGEND = [
+  { c: "academic", label: "Academic" },
+  { c: "cocurricular", label: "Co-curricular" },
+  { c: "extracurricular", label: "Extracurricular" },
+  { c: "holiday", label: "Holiday" },
+] as const;
 
 /** The same list as Day-wise, in a side panel (§7.3 "click a day → day panel"). */
 function DayPanel({
@@ -199,6 +144,73 @@ function tentativeIn(events: readonly PublicEvent[], start: string, end: string)
   return [...byTitle.values()];
 }
 
+/**
+ * Under the calendar (client, 11 Nov 2026): tentative items (dates not final). Heads-up notes and
+ * undated items have one home, Needs attention (user, 11 Nov 2026); the team gets a link to it.
+ */
+function UndatedBelow({
+  tentative,
+  undated,
+  attentionHref,
+}: {
+  tentative: ReturnType<typeof tentativeIn>;
+  /** Team only: heads-up notes and items with no dates (null for the public). */
+  undated: number | null;
+  attentionHref: string;
+}) {
+  const [, openEvent] = useOpenEvent();
+  // Nothing to say: skip it
+  if (tentative.length === 0 && !undated) return null;
+  return (
+    <section aria-labelledby="tentative" className="flex flex-col gap-2">
+      <SectionTitle>
+        <span id="tentative">Dates not final</span>
+      </SectionTitle>
+      <div className="border-hairline flex flex-col gap-3 rounded-[16px] border bg-surface p-4 dark:border-overlay/[.07]">
+        {tentative.length === 0 ? (
+          <p className="text-small text-ink-2">Every date on the calendar this month is final.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {tentative.map((g) => (
+              <li key={g.title}>
+                <button
+                  type="button"
+                  onClick={() => openEvent(g.first.id)}
+                  className="flex w-full items-center gap-2.5 rounded-xl border border-dashed border-status-amber/40 px-3 py-2 text-left hover:bg-surface-2"
+                >
+                  <CircleHelp aria-hidden className="size-4 shrink-0 text-status-amber" />
+                  <span className="flex min-w-0 flex-col">
+                    <b className="truncate font-semibold">{g.title}</b>
+                    <span className="text-small text-ink-3">
+                      {g.first.scope === "all"
+                        ? "All campuses"
+                        : `${g.campuses.size} ${g.campuses.size === 1 ? "campus" : "campuses"}`}{" "}
+                      · {formatDateRange(g.first.startDate, g.first.endDate)} · Tentative
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!!undated && (
+          <Link
+            href={attentionHref}
+            className="flex items-center gap-2 border-t border-overlay/[.07] pt-3 text-small font-semibold text-ink no-underline hover:text-[#BE123C] dark:hover:text-[#FB7185]"
+          >
+            <CalendarClock aria-hidden className="size-4 shrink-0 text-status-amber" />
+            <span className="flex-1">
+              {plural(undated, "heads-up or undated item", "heads-up and undated items")} in Needs
+              attention
+            </span>
+            <ArrowRight aria-hidden className="size-4" />
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /** §7.3 Month view: changes how dense it is depending on what is selected, so it never overloads. */
 export function MonthView() {
   const { today, data, universityName, actor, viewer, openEditor } = useCalendar();
@@ -208,8 +220,6 @@ export function MonthView() {
   const [mParam, setM] = useQueryState("m", parseAsString.withOptions({ history: "replace" }));
   const [panelDay, setPanelDay] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [editingNote, setEditingNote] = useState<PublicNote | null>(null);
-  const canEditNotes = can(actor, "manage_reference");
   const signedIn = viewer.kind === "person";
   const selectedRef = useRef<HTMLElement>(null);
   // Below xl the Selected day card sits under the grid: bring it into view when a day is tapped
@@ -247,7 +257,7 @@ export function MonthView() {
     [events, oneUni],
   );
   const rail = notOnCalendarYet(events, data.notes, month);
-  const tentative = oneUni ? [] : tentativeIn(events, start, end);
+  const tentative = tentativeIn(events, start, end);
 
   const setMonth = (m: string) => setM(m === today.slice(0, 7) ? null : m);
   // The selected day (light grey): the one clicked, else today in this month, else the 1st
@@ -319,13 +329,13 @@ export function MonthView() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-2">
-          {/* A ruled table: row and column lines between the days */}
-          <div className="overflow-hidden rounded-2xl border border-overlay/10">
-            <div className="grid grid-cols-7 border-b border-overlay/10 bg-overlay/[.02]">
+          {/* Each day is its own tile (client, 11 Nov 2026: colour, and blocks you can tell apart) */}
+          <div className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-7 gap-1.5">
               {weekdays.map((w) => (
                 <div
                   key={w}
-                  className="border-r border-overlay/10 py-2 text-center text-[0.75rem] font-bold tracking-[0.1em] text-ink-3 uppercase last:border-r-0"
+                  className="py-1.5 text-center text-[0.75rem] font-bold tracking-[0.1em] text-ink-3 uppercase"
                 >
                   {w}
                 </div>
@@ -337,7 +347,7 @@ export function MonthView() {
               const hidden = hiddenPerDay(bars, MAX_LANES);
               const lanes = Math.min(MAX_LANES, Math.max(0, ...bars.map((b) => b.lane + 1)));
               // Tentative strips only in the one-university view; all campuses list them aside
-              const allBands = oneUni ? weekBands(events, data.notes, week) : [];
+              const allBands = oneUni ? weekBands(events, [], week) : [];
               const bands = allBands.slice(0, MAX_BANDS);
               const extraBands = allBands.length - bands.length;
               const moreRow = hidden.some(Boolean);
@@ -354,7 +364,7 @@ export function MonthView() {
                 <div
                   key={week[0].date}
                   className={cn(
-                    "relative grid grid-cols-7 border-b border-overlay/10 last:border-b-0",
+                    "relative grid grid-cols-7 gap-x-1.5",
                     oneUni && "min-h-22 sm:min-h-26",
                   )}
                   style={{ gridTemplateRows: rows.join(" ") }}
@@ -381,28 +391,33 @@ export function MonthView() {
                         aria-pressed={date === selected}
                         aria-label={`${formatGreetingDate(date)}${isToday ? ", today" : ""}${sunday ? ", Sunday holiday" : ""}, ${plural(dd.total, "event")}`}
                         className={cn(
-                          "flex animate-rise flex-col items-stretch gap-1 border-r border-overlay/10 p-1.5 text-left transition-shadow duration-(--motion-quick) hover:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--overlay)_28%,transparent)] sm:p-2.5",
+                          "flex animate-rise flex-col items-stretch gap-1 rounded-xl border border-overlay/10 p-1.5 text-left shadow-rest transition-[box-shadow,border-color] duration-(--motion-quick) hover:border-overlay/30 sm:p-2.5",
                           "min-h-16 sm:min-h-[84px]",
-                          col === 6 && "border-r-0",
-                          // Days outside the month: dim the content, keep the lines
-                          !inMonth && "[&>*]:opacity-35",
+                          // Days outside the month: faded, no colour
+                          !inMonth && "border-dashed shadow-none [&>*]:opacity-35",
                           isToday && date !== selected && "ring-2 ring-status-green ring-inset",
-                          date === selected && "bg-ink text-canvas",
+                          date === selected && "border-transparent bg-ink text-canvas",
                         )}
                         style={{
                           gridColumn: col + 1,
                           gridRow: "1 / -1",
                           animationDelay: `${col * 20}ms`,
-                          ...(date !== selected && !oneUni && dd.total > 0 && inMonth
-                            ? {
-                                backgroundColor: `color-mix(in srgb, var(--overlay) ${(3 + (dd.total / maxTotal) * 11).toFixed(1)}%, transparent)`,
-                              }
-                            : date !== selected && inMonth
-                              ? {
-                                  backgroundColor:
-                                    "color-mix(in srgb, var(--overlay) 3%, transparent)",
-                                }
-                              : {}),
+                          ...(date === selected
+                            ? {}
+                            : !inMonth
+                              ? { backgroundColor: "transparent" }
+                              : sunday || (oneUni && dd.holidayCampuses > 0)
+                                ? // Holidays: teal
+                                  { backgroundColor: tint(CATEGORY_VAR.holiday, 14) }
+                                : !oneUni && dd.total > 0
+                                  ? // All campuses: deeper crimson, busier day
+                                    {
+                                      backgroundColor: tint(
+                                        "#E11D48",
+                                        5 + (dd.total / maxTotal) * 22,
+                                      ),
+                                    }
+                                  : { backgroundColor: "var(--surface)" }),
                         }}
                       >
                         <span className="flex items-center justify-between gap-1">
@@ -420,7 +435,7 @@ export function MonthView() {
                                 "truncate rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold max-sm:hidden",
                                 date === selected
                                   ? "bg-canvas/20 text-canvas"
-                                  : "bg-overlay/[.08] text-ink-2",
+                                  : "bg-cat-holiday/20 text-ink",
                               )}
                             >
                               {holidayLabel}
@@ -436,15 +451,16 @@ export function MonthView() {
                             </span>
                           </span>
                         )}
-                        {/* One grey dot per kind of activity that day (no colour) */}
+                        {/* One dot per kind of activity that day, in its category colour */}
                         {!oneUni && inMonth && dd.total > 0 && (
                           <span aria-hidden className="mt-auto flex gap-1 pt-1">
                             {COUNT_CATEGORIES.filter((c) => dd.byCategory[c] > 0).map((c) => (
                               <span
                                 key={c}
                                 className={cn(
-                                  "size-1.5 rounded-full sm:size-2",
-                                  date === selected ? "bg-canvas/55" : "bg-ink-3/70",
+                                  "size-2 rounded-full sm:size-2.5",
+                                  CATEGORY_BG[c],
+                                  date === selected && "ring-2 ring-canvas/70",
                                 )}
                               />
                             ))}
@@ -484,13 +500,14 @@ export function MonthView() {
                         onClick={() => openEvent(b.event.id)}
                         title={b.event.title}
                         className={cn(
-                          "z-10 mx-0.5 my-px flex items-center gap-1 overflow-hidden rounded bg-surface-2 px-1.5 text-left text-[0.75rem] font-medium shadow-rest hover:bg-border",
+                          "z-10 mx-0.5 my-px flex items-center gap-1 overflow-hidden rounded px-1.5 text-left text-[0.75rem] font-medium text-ink shadow-rest hover:brightness-110",
                           b.continuesLeft && "ml-0 rounded-l-none",
                           b.continuesRight && "mr-0 rounded-r-none",
                         )}
                         style={{
                           gridColumn: `${b.start + 1} / span ${b.span}`,
                           gridRow: b.lane + 2,
+                          backgroundColor: tint(CATEGORY_VAR[b.event.category], 26),
                         }}
                       >
                         <span
@@ -558,25 +575,35 @@ export function MonthView() {
               );
             })}
           </div>
-          {!oneUni && (
-            <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-small text-ink-3">
+          <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-small text-ink-2">
+            {LEGEND.map((l) => (
+              <span key={l.c} className="inline-flex items-center gap-2">
+                <span aria-hidden className={cn("size-2.5 rounded-full", CATEGORY_BG[l.c])} />
+                {l.label}
+              </span>
+            ))}
+            {!oneUni && (
               <span className="inline-flex items-center gap-2">
                 <span
                   aria-hidden
-                  className="h-2.5 w-10 rounded-full bg-linear-to-r from-overlay/[.03] to-overlay/[.14]"
+                  className="h-2.5 w-10 rounded-full"
+                  style={{
+                    background: `linear-gradient(to right, ${tint("#E11D48", 5)}, ${tint("#E11D48", 27)})`,
+                  }}
                 />
-                Deeper shade, busier day
+                Deeper colour, busier day
               </span>
-              <span className="inline-flex items-center gap-2">
-                <span aria-hidden className="flex gap-1">
-                  <span className="size-2 rounded-full bg-ink-3/70" />
-                  <span className="size-2 rounded-full bg-ink-3/70" />
-                  <span className="size-2 rounded-full bg-ink-3/70" />
-                </span>
-                Kinds of activity: academic, co-curricular, extracurricular
-              </span>
-            </div>
-          )}
+            )}
+          </div>
+          {/* Under the grid: the month as a table by type (user, 11 Nov 2026) */}
+          <div className="mt-4">
+            <MonthTable
+              events={events}
+              start={start}
+              end={end}
+              monthName={monthLabel(month).split(" ")[0]}
+            />
+          </div>
         </div>
 
         <aside aria-label="About this month" className="flex flex-col gap-5">
@@ -603,11 +630,14 @@ export function MonthView() {
             )}
             <ul className="flex flex-col gap-2">
               {selectedEvents.slice(0, 4).map((e) => (
-                <li key={e.id}>
+                <li
+                  key={e.id}
+                  className="flex items-stretch gap-1.5 rounded-2xl border border-overlay/[.07] bg-overlay/[.04] transition-colors hover:bg-overlay/[.08]"
+                >
                   <button
                     type="button"
                     onClick={() => openEvent(e.id)}
-                    className="flex w-full items-center gap-3 rounded-2xl border border-overlay/[.07] bg-overlay/[.04] px-3.5 py-2.5 text-left transition-colors hover:bg-overlay/[.08]"
+                    className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3.5 text-left"
                   >
                     <span
                       aria-hidden
@@ -617,9 +647,22 @@ export function MonthView() {
                       <b className="truncate font-semibold text-ink">{e.title}</b>
                       <span className="truncate text-small text-ink-3">
                         {placeLabel(e, universityName)}
+                        {e.batch !== null && ` · Batch ${e.batch}`}
                       </span>
                     </span>
                   </button>
+                  {/* Signed in with rights to this event: edit it straight from the day */}
+                  {can(actor, "edit_event", { scope: e.scope, universityIds: e.universityIds }) && (
+                    <button
+                      type="button"
+                      onClick={() => openEditor({ kind: "edit", eventId: e.id })}
+                      aria-label={`Edit ${e.title}`}
+                      title="Edit"
+                      className="m-1.5 grid size-9 shrink-0 place-items-center self-center rounded-full border border-overlay/15 text-ink-2 transition-colors hover:bg-overlay/10 hover:text-ink"
+                    >
+                      <Pencil aria-hidden className="size-4" />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -660,6 +703,11 @@ export function MonthView() {
             </div>
           </section>
           <MonthDonut start={start} end={end} monthName={monthLabel(month).split(" ")[0]} />
+          <UndatedBelow
+            tentative={tentative}
+            undated={signedIn ? rail.notes.length + rail.groups.length : null}
+            attentionHref={href("/attention")}
+          />
           {background.length > 0 && (
             <section aria-label="Running in the background" className="flex flex-col gap-2">
               <SectionTitle>Running in the background</SectionTitle>
@@ -687,100 +735,11 @@ export function MonthView() {
               ))}
             </section>
           )}
-          {tentative.length > 0 && (
-            <section aria-label="Tentative this month" className="flex flex-col gap-2">
-              <SectionTitle>Tentative this month</SectionTitle>
-              {tentative.slice(0, 6).map((g) => (
-                <button
-                  key={g.title}
-                  type="button"
-                  onClick={() => openEvent(g.first.id)}
-                  className="flex items-center gap-2.5 rounded-2xl border border-dashed bg-surface px-3.5 py-2.5 text-left hover:bg-surface-2"
-                >
-                  <CircleHelp aria-hidden className="size-4 shrink-0 text-ink-3" />
-                  <span className="flex min-w-0 flex-col">
-                    <b className="truncate font-semibold">{g.title}</b>
-                    <span className="text-small text-ink-3">
-                      {g.first.scope === "all"
-                        ? "All campuses"
-                        : `${g.campuses.size} ${g.campuses.size === 1 ? "campus" : "campuses"}`}{" "}
-                      · {formatDateRange(g.first.startDate, g.first.endDate)}
-                    </span>
-                  </span>
-                </button>
-              ))}
-              {tentative.length > 6 && (
-                <p className="text-small text-ink-3">+{tentative.length - 6} more tentative</p>
-              )}
-            </section>
-          )}
-          {/* Team only: the public feed has no undated items or notes */}
-          {signedIn && (
-            <div>
-              <SectionTitle>
-                <span id="rail">Not on the calendar yet</span>
-              </SectionTitle>
-              {rail.groups.length + rail.notes.length === 0 ? (
-                <EmptyState title="Everything this month has dates." />
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {rail.notes.map((n) => {
-                    const body = (
-                      <>
-                        <span className="inline-flex items-center gap-1.5 font-medium">
-                          <CalendarClock
-                            aria-hidden
-                            className="size-3.5 shrink-0 text-status-amber"
-                          />
-                          {n.title}
-                        </span>
-                        <span className="block text-small text-ink-2">
-                          {[n.isExternal ? "External" : null, n.whenText]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                        {canEditNotes && (
-                          <span className="mt-1 inline-flex items-center gap-1 text-small font-semibold text-ink-3 group-hover:text-ink">
-                            <CalendarPlus aria-hidden className="size-3.5" />
-                            {n.startDate ? "Edit" : "Add dates"}
-                          </span>
-                        )}
-                      </>
-                    );
-                    const box = "block w-full rounded-lg border border-dashed bg-surface px-3 py-2";
-                    return (
-                      <li key={n.id}>
-                        {canEditNotes ? (
-                          <button
-                            type="button"
-                            onClick={() => setEditingNote(n)}
-                            aria-label={`${n.title}: ${n.startDate ? "edit" : "add dates or edit"}`}
-                            className={cn(
-                              box,
-                              "group text-left transition-colors hover:border-overlay/30",
-                            )}
-                          >
-                            {body}
-                          </button>
-                        ) : (
-                          <div className={box}>{body}</div>
-                        )}
-                      </li>
-                    );
-                  })}
-                  {rail.groups.map((g) => (
-                    <RailGroup key={g.title} title={g.title} events={g.events} />
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
           {oneUni && <p className="text-small text-ink-3">Bars run across the days they cover.</p>}
         </aside>
       </div>
 
       <DayPanel day={panelDay} events={events} onClose={() => setPanelDay(null)} />
-      <NoteDialog note={editingNote} onClose={() => setEditingNote(null)} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
+import { useConfirm } from "./confirm-dialog";
 import { ChevronDown, Plus, Search, X } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -23,6 +24,7 @@ const input =
   "h-11 w-full rounded-xl border border-overlay/12 bg-overlay/[.04] px-3.5 text-ink outline-none placeholder:text-ink-3 focus:border-[#E11D48]/60";
 
 function Editor({ u }: { u: AdminUniversity }) {
+  const [confirmUi, ask] = useConfirm();
   const [form, setForm] = useState({
     name: u.name,
     city: u.city ?? "",
@@ -47,6 +49,7 @@ function Editor({ u }: { u: AdminUniversity }) {
 
   return (
     <div className="grid gap-5 border-t border-overlay/[.06] p-4 sm:p-5 lg:grid-cols-2">
+      {confirmUi}
       <form
         className="flex flex-col gap-3.5"
         onSubmit={(e) => {
@@ -179,12 +182,22 @@ function Editor({ u }: { u: AdminUniversity }) {
                 key={b.batch}
                 type="button"
                 aria-pressed={b.active}
-                onClick={() =>
-                  run(
-                    () => setBatch(u.id, b.batch, !b.active),
-                    b.active ? `Batch ${b.batch} off` : `Batch ${b.batch} on`,
-                  )
-                }
+                onClick={() => {
+                  const go = () =>
+                    run(
+                      () => setBatch(u.id, b.batch, !b.active),
+                      b.active ? `Batch ${b.batch} off` : `Batch ${b.batch} on`,
+                    );
+                  // Switching a batch off hides its events: ask first
+                  if (!b.active) return go();
+                  ask({
+                    title: `Switch Batch ${b.batch} off at ${u.name}?`,
+                    body: "Its events are hidden from every calendar until the batch is switched on again.",
+                    confirmLabel: "Switch it off",
+                    destructive: true,
+                    run: go,
+                  });
+                }}
                 className={cn(
                   "h-9 rounded-full border px-3.5 text-small font-semibold",
                   b.active
@@ -238,6 +251,7 @@ function SundaysCard({ on }: { on: boolean }) {
   const [pending, start] = useTransition();
   // Flips at once; goes back by itself if the save fails
   const [shown, setShown] = useOptimistic(on);
+  const [confirmUi, ask] = useConfirm();
   const toggle = (v: boolean) =>
     start(async () => {
       setShown(v);
@@ -253,7 +267,21 @@ function SundaysCard({ on }: { on: boolean }) {
         pending && "opacity-70",
       )}
     >
-      <Switch label="Mark every Sunday as a holiday" checked={shown} onChange={toggle} />
+      <Switch
+        label="Mark every Sunday as a holiday"
+        checked={shown}
+        onChange={(v) =>
+          ask({
+            title: v ? "Make every Sunday a holiday?" : "Make Sundays ordinary days again?",
+            body: v
+              ? "Every campus's calendar shows Sundays as a holiday. Events can still be added on a Sunday."
+              : "Sundays stop showing as a holiday on every campus's calendar.",
+            confirmLabel: v ? "Yes, Sundays off" : "Yes, ordinary days",
+            run: () => toggle(v),
+          })
+        }
+      />
+      {confirmUi}
       <p className="text-small text-ink-2">
         For all campuses. Sundays then show as a holiday on the calendar. You can still add an event
         or a class on any Sunday: click the day on Month view and choose “Add event on this day”.

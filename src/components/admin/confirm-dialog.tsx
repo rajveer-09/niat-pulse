@@ -1,7 +1,7 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import {
   Dialog,
@@ -68,4 +68,36 @@ export function ConfirmDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+interface ConfirmAsk {
+  title: string;
+  body: ReactNode;
+  confirmLabel: string;
+  destructive?: boolean;
+  run: () => void;
+}
+
+/**
+ * Ask before an important change (user, 11 Nov 2026): `ask({...})` opens the dialog, and
+ * `run` happens only on confirm. Render the returned element once.
+ */
+export function useConfirm() {
+  const [asking, setAsking] = useState<ConfirmAsk | null>(null);
+  const dialog = (
+    <ConfirmDialog
+      open={!!asking}
+      title={asking?.title ?? ""}
+      confirmLabel={asking?.confirmLabel ?? "Confirm"}
+      destructive={asking?.destructive}
+      onConfirm={() => {
+        asking?.run();
+        setAsking(null);
+      }}
+      onCancel={() => setAsking(null)}
+    >
+      {asking?.body}
+    </ConfirmDialog>
+  );
+  return [dialog, setAsking] as const;
 }

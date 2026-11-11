@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 7 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Proves the database-level protections from migration 0002 work. Runs inside a transaction that is
  * always rolled back, so it leaves no data behind. Run: npx tsx scripts/verify-protections.ts

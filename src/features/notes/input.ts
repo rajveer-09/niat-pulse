@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Heads-up notes (Today's "Heads-up", the Month rail): the edit form's data, validated the same way
  * in the browser and on the server. Dates are optional; a note gets them once they're known, and

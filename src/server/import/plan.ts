@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * §15.3 import preview: what an import would change, before anything changes.
  *
@@ -9,8 +9,10 @@
  *   asks to add them, at first go-live).
  * - Every university that appears in a batch's sheet gets that batch switched on (§7.5 batch rule).
  *
- * An event's identity: university + batch + title (normalised) + start date. Holidays apply to every
- * batch (batch = null), so the same holiday in two batch sheets is one event.
+ * An event's identity: university + batch + title (normalised) + start date. A holiday keeps the
+ * batch of its sheet, unless every batch sheet of that campus has the same holiday: then it is one
+ * event for all batches (batch = null, see mergeSharedHolidays). Client, 11 Nov 2026: batches can
+ * have different holiday dates, and the cards say whose holiday it is.
  */
 import { coreName, normaliseName } from "@/domain/text";
 import type { Category, DatePrecision, DateStr } from "@/domain/types";
@@ -23,6 +25,8 @@ export interface UniversityRef {
   id: string;
   name: string;
   aliases: readonly string[];
+  /** false: switched off in Admin › Universities; its rows are skipped. Default true. */
+  active?: boolean;
 }
 
 export type UniversityMatcher = (name: string) => string | null;
@@ -85,6 +89,8 @@ export interface ImportPlan {
   unknownUniversities: { name: string; lines: number[] }[];
   /** University ids that will get this batch switched on. */
   batchActivations: string[];
+  /** Universities with at least one row in this batch's sheet. */
+  universitiesSeen?: string[];
 }
 
 export function eventKey(
@@ -113,6 +119,8 @@ export interface PlanInput {
   existing: readonly ExistingEvent[];
   /** Universities that already have this batch switched on. */
   universitiesWithBatch: ReadonlySet<string>;
+  /** Universities switched off in the app: their rows are skipped, never re-added. */
+  inactiveUniversities?: ReadonlySet<string>;
   /** Apply rows that would overwrite edits made in the app. Default false. */
   includeConflicts?: boolean;
 }
@@ -133,6 +141,7 @@ export function planImport(input: PlanInput): ImportPlan {
   };
   const unknown = new Map<string, number[]>();
   const seen = new Map<string, number>();
+  const seenUnis = new Set<string>();
   const activations = new Set<string>();
 
   for (const row of input.rows) {
@@ -144,10 +153,21 @@ export function planImport(input: PlanInput): ImportPlan {
       plan.skipped.push({ line: row.line, reason: `Unknown university “${row.universityName}”` });
       continue;
     }
+    if (input.inactiveUniversities?.has(universityId)) {
+      plan.skipped.push({
+        line: row.line,
+        reason: `“${row.universityName}” is switched off in Admin › Universities`,
+      });
+      continue;
+    }
     if (!input.universitiesWithBatch.has(universityId)) activations.add(universityId);
 
-    const batch = row.category === "holiday" ? null : input.batch;
+    seenUnis.add(universityId);
+    const batch = input.batch;
     const key = eventKey(universityId, batch, row.title, row.startDate);
+    // A holiday already kept once for every batch matches too
+    const sharedKey =
+      row.category === "holiday" ? eventKey(universityId, null, row.title, row.startDate) : null;
     const firstLine = seen.get(key);
     if (firstLine !== undefined) {
       plan.skipped.push({ line: row.line, reason: `Same event as row ${firstLine}` });
@@ -167,7 +187,8 @@ export function planImport(input: PlanInput): ImportPlan {
       endDate: row.endDate,
       datePrecision: row.datePrecision,
     };
-    const existing = existingByKey.get(key);
+    const existing =
+      existingByKey.get(key) ?? (sharedKey ? existingByKey.get(sharedKey) : undefined);
     if (!existing) {
       plan.inserts.push(next);
       continue;
@@ -187,7 +208,44 @@ export function planImport(input: PlanInput): ImportPlan {
 
   plan.unknownUniversities = [...unknown].map(([name, lines]) => ({ name, lines }));
   plan.batchActivations = [...activations];
+  plan.universitiesSeen = [...seenUnis];
   return plan;
+}
+
+/**
+ * Across the batch sheets of one file: a new holiday that every batch sheet of a campus has (same
+ * title and dates) becomes one event for all batches; the other sheets' copies are skipped. A
+ * holiday only some batches have keeps its batch. Changes the plans in place.
+ */
+export function mergeSharedHolidays(batches: { batch: number; plan: ImportPlan }[]): void {
+  const sheetsOf = new Map<string, Set<number>>();
+  for (const { batch, plan } of batches)
+    for (const u of plan.universitiesSeen ?? [])
+      sheetsOf.set(u, (sheetsOf.get(u) ?? new Set()).add(batch));
+
+  const groups = new Map<string, { batch: number; plan: ImportPlan; ev: PlannedEvent }[]>();
+  for (const { batch, plan } of batches)
+    for (const ev of plan.inserts) {
+      if (ev.category !== "holiday") continue;
+      const k = `${eventKey(ev.universityId, null, ev.title, ev.startDate)}|${ev.endDate}`;
+      groups.set(k, [...(groups.get(k) ?? []), { batch, plan, ev }]);
+    }
+
+  for (const g of groups.values()) {
+    const sheets = sheetsOf.get(g[0].ev.universityId) ?? new Set<number>();
+    if (![...sheets].every((b) => g.some((x) => x.batch === b))) continue;
+    const [first, ...rest] = g;
+    first.plan.inserts = first.plan.inserts.map((e) =>
+      e === first.ev ? { ...e, batch: null } : e,
+    );
+    for (const x of rest) {
+      x.plan.inserts = x.plan.inserts.filter((e) => e !== x.ev);
+      x.plan.skipped.push({
+        line: x.ev.line,
+        reason: `Same holiday as the Batch ${first.batch} sheet: one event for every batch`,
+      });
+    }
+  }
 }
 
 /** "612 events added · 41 updated · 3 rows skipped" (§15.4). */

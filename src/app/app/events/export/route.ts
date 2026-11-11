@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 import { overlaps } from "@/domain/dates";
 import { istDate, planningHorizon } from "@/domain/horizon";
 import { formatDateRange, formatHeaderDate } from "@/domain/format";
@@ -98,7 +98,7 @@ export async function GET(request: Request) {
       },
     ],
     rows,
-    `NIAT Pulse · exported ${formatHeaderDate(today)} by ${person.name} · ${rows.length === 1 ? "1 event" : `${rows.length} events`} · ${formatDateRange(range.start, range.end)}`,
+    `NIAT Campuswise Calendar · exported ${formatHeaderDate(today)} by ${person.name} · ${rows.length === 1 ? "1 event" : `${rows.length} events`} · ${formatDateRange(range.start, range.end)}`,
   );
 
   await getDb()

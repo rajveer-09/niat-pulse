@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * "Sundays are holidays" (admin setting). When it's on, every Sunday shows as a
  * holiday at every campus. It's a rule, not stored holidays, so nothing stops anyone adding an

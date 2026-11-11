@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
@@ -12,7 +12,6 @@ import { formatGreetingDate, plural } from "@/domain/format";
 import { groupHolidays } from "@/domain/grouping";
 import { isSundayOff, SUNDAY_HOLIDAY } from "@/domain/sundays";
 import { useCalendar, useFilteredEvents, useFilters } from "@/features/calendar/context";
-import { hasActiveFilters } from "@/features/calendar/filters";
 import {
   dayLabel,
   dayStrip,
@@ -37,7 +36,7 @@ const GROUPS: { value: GroupBy; label: string }[] = [
 /** §7.2 Day-wise: pick any day in the horizon and see everything on it. */
 export function DayView() {
   const { today, data, universityName } = useCalendar();
-  const { filters, clearFilters } = useFilters();
+  const { filters, clearFilters, active: filtersActive } = useFilters();
   const events = useFilteredEvents();
   const [dParam, setD] = useQueryState("d", parseAsString.withOptions({ history: "replace" }));
   const [groupBy, setGroupBy] = useQueryState(
@@ -139,7 +138,7 @@ export function DayView() {
           </button>
         </div>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-ink-3">
-          <span>Today is outlined in green · the bar shows how busy a day is</span>
+          <span>Today is outlined in green · deeper colour, busier day · teal dot, a holiday</span>
           <span className="hidden items-center gap-1 sm:inline-flex">
             <Kbd>
               <ArrowLeft aria-label="Left arrow" className="size-3" />
@@ -147,9 +146,9 @@ export function DayView() {
             <Kbd>
               <ArrowRight aria-label="Right arrow" className="size-3" />
             </Kbd>
-            move a day
+            Move a day
             <Kbd>T</Kbd>
-            today
+            Today
           </span>
         </p>
       </div>
@@ -189,6 +188,19 @@ export function DayView() {
                     : "hover:-translate-y-0.5 hover:bg-surface-2",
                   isToday && !isSel && "border-2 border-status-green",
                 )}
+                style={
+                  isSel || off
+                    ? undefined
+                    : {
+                        // Colour, not grey (client, 11 Nov 2026): busier days deeper crimson; a campus’s holidays teal
+                        backgroundColor:
+                          holidayDays.has(d) && filters.uni
+                            ? "color-mix(in srgb, var(--cat-holiday) 14%, var(--surface))"
+                            : n > 0
+                              ? `color-mix(in srgb, #E11D48 ${(4 + ratio * 18).toFixed(1)}%, var(--surface))`
+                              : undefined,
+                      }
+                }
               >
                 {isSel && (
                   <m.span
@@ -210,7 +222,7 @@ export function DayView() {
                 <span aria-hidden className="relative flex h-1.5 w-7 items-end">
                   {n > 0 && (
                     <span
-                      className={cn("h-1.5 rounded-full", isSel ? "bg-canvas/60" : "bg-ink-3/60")}
+                      className={cn("h-1.5 rounded-full", isSel ? "bg-canvas/60" : "bg-[#E11D48]")}
                       style={{ width: `max(2px, ${ratio * 100}%)` }}
                     />
                   )}
@@ -276,7 +288,7 @@ export function DayView() {
 
       {groups.length === 0 && isSundayOff(selected, data.sundaysOff) ? null : groups.length ===
         0 ? (
-        hasActiveFilters(filters) ? (
+        filtersActive ? (
           <EmptyState title="Your filters hide everything for this day.">
             <button
               type="button"

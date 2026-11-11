@@ -1,10 +1,10 @@
-/* NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave */
+/* NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 /*
- * NIAT Pulse design tokens (UI_REVAMP_PLAN.md §2, approved R0 prototype).
+ * NIAT Campuswise Calendar design tokens (UI_REVAMP_PLAN.md §2, approved R0 prototype).
  * Brand from niatindia.com: crimson #991B1B, maroon #66000F → #450A0A, cream #FEF7F1, gold #FFB218.
  * Rules: brand crimson is for chrome (banner, buttons, active tab) only; "problem" stays a separate
  * status red with ✕ + word. Gold only on dark surfaces (on light it becomes amber #A16207).
@@ -398,14 +398,6 @@
     transform: scaleY(0);
   }
 }
-@utility animate-ring-draw {
-  animation: ring-draw 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-@keyframes ring-draw {
-  from {
-    stroke-dasharray: 0 327;
-  }
-}
 @utility animate-floaty {
   animation: floaty 6s ease-in-out infinite;
 }
@@ -416,7 +408,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-grow-y,
-  .animate-ring-draw,
   .animate-floaty {
     animation: none;
   }

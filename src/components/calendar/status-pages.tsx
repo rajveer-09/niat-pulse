@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 import { NiatMark } from "@/components/brand";
 import { BrandSplit } from "@/components/brand-split";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,15 +24,24 @@ export function LinkProblem({ kind }: { kind: "off" | "invalid" }) {
 /** Skeleton placeholders while the calendar loads (§6.6: no whole-page spinners). */
 export function CalendarSkeleton() {
   return (
-    <div className="flex min-h-dvh flex-col" aria-busy="true" aria-label="Loading NIAT Pulse">
+    <div
+      className="flex min-h-dvh flex-col"
+      aria-busy="true"
+      aria-label="Loading NIAT Campuswise Calendar"
+    >
       <div className="bg-nav">
         <div className="mx-auto flex max-w-[1360px] items-center gap-3 px-4 py-2.5 sm:px-6">
           {/* The same tile and name as the real top bar, so nothing changes colour on arrival */}
           <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-[#BE123C]">
             <NiatMark size={17} />
           </span>
-          <span className="font-heading text-[1.0625rem] font-black tracking-[-0.02em] text-ink">
-            NIAT <span className="text-[#BE123C] dark:text-[#FB7185]">Pulse</span>
+          <span className="flex flex-col gap-0.5 leading-none text-ink">
+            <span className="font-heading text-[1.0625rem] font-black tracking-[-0.02em]">
+              NIAT
+            </span>
+            <span className="hidden text-[0.625rem] font-semibold tracking-[0.16em] text-[#BE123C] uppercase sm:block dark:text-[#FB7185]">
+              Campuswise Calendar
+            </span>
           </span>
           <span className="ml-auto h-10 w-24 rounded-xl bg-overlay/10" />
         </div>

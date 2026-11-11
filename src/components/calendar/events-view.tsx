@@ -1,23 +1,21 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, Download, MessageSquare } from "lucide-react";
-import dynamic from "next/dynamic";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { overlaps } from "@/domain/dates";
 import { formatDateRange, formatEventDates } from "@/domain/format";
 import { eventStatus, STATUS_LABEL, toPublicStatus } from "@/domain/status";
-import { CATEGORY_LABELS } from "@/domain/types";
+import { type Category, CATEGORY_LABELS } from "@/domain/types";
 import {
   useCalendar,
   useFilteredEvents,
   useFilters,
   useOpenEvent,
 } from "@/features/calendar/context";
-import { hasActiveFilters } from "@/features/calendar/filters";
 import { groupByWeek, type Period, periodRange, placeLabel } from "@/features/calendar/selectors";
 import type { PublicEvent } from "@/features/calendar/types";
 import { cn } from "@/lib/utils";
@@ -30,19 +28,41 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { can } from "@/domain/permissions";
+import { attentionByCampus, filterAttention, needsAttention } from "@/features/calendar/attention";
+import { STATUS_GROUPS, statusGroup } from "@/features/calendar/event-groups";
 import { relativeDay } from "@/features/calendar/universities";
-import { useEventActions } from "@/features/calendar/use-event-actions";
+import { askToConfirm } from "@/features/calendar/confirm-action";
 
+import { AttentionChart } from "./attention-chart";
 import { EmptyState } from "./cards";
+import { EventsSummary } from "./events-summary";
 import { CompactBanner, PageTop } from "./page-banner";
-import { BatchChip, CategoryDot, ExternalTag, Highlight, StatusPill } from "./primitives";
+import {
+  BatchChip,
+  CATEGORY_BG,
+  CategoryDot,
+  ExternalTag,
+  Highlight,
+  StatusPill,
+} from "./primitives";
 import { UNDO_LABEL } from "./undo-labels";
 
-// Signed-in only, so loaded on demand
-const UndoStatusDialog = dynamic(() => import("./undo-status").then((m) => m.UndoStatusDialog));
-
 type SortKey = "date" | "university" | "batch" | "activity" | "type" | "status";
-type Row = { kind: "header"; label: string; count: number } | { kind: "event"; event: PublicEvent };
+type WeekHeader = {
+  kind: "header";
+  label: string;
+  count: number;
+  /** Week rows only (not "Dates not fixed yet"). */
+  week?: { start: string; end: string; thisWeek: boolean; byCategory: Record<Category, number> };
+};
+type Row = WeekHeader | { kind: "event"; event: PublicEvent };
+
+const TYPE_ORDER: Category[] = ["academic", "cocurricular", "extracurricular", "holiday"];
+const countByCategory = (events: readonly PublicEvent[]) => {
+  const c = { academic: 0, cocurricular: 0, extracurricular: 0, holiday: 0 };
+  for (const e of events) c[e.category]++;
+  return c;
+};
 
 const PERIODS: { value: Period; label: string }[] = [
   { value: "week", label: "This week" },
@@ -60,11 +80,77 @@ const COLUMNS: { key: SortKey; label: string; className: string }[] = [
 ];
 
 /** §7.4 Events: the complete list. Public version: no remarks or Updated columns, no Excel export. */
+/**
+ * Every week of the period as one strip (user, 11 Nov 2026): dates, how many events and a bar of
+ * their types. The week at the top of the list is lit; click a week to jump to it.
+ */
+function WeekStrip({
+  weeks,
+  current,
+  onPick,
+}: {
+  weeks: (WeekHeader & { week: NonNullable<WeekHeader["week"]>; index: number })[];
+  current: string | null;
+  onPick: (index: number) => void;
+}) {
+  const max = Math.max(1, ...weeks.map((w) => w.count));
+  return (
+    <nav aria-label="Weeks" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <ol className="flex gap-2">
+        {weeks.map((w) => {
+          const on = current === w.label;
+          return (
+            <li key={w.week.start} className="shrink-0">
+              <button
+                type="button"
+                onClick={() => onPick(w.index)}
+                aria-current={on ? "true" : undefined}
+                className={cn(
+                  "flex w-40 flex-col gap-1.5 rounded-2xl border px-3.5 py-2.5 text-left transition-colors",
+                  on
+                    ? "border-[#E11D48] bg-[#E11D48]/10"
+                    : "bg-surface shadow-rest hover:border-overlay/25",
+                )}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-small font-bold text-ink">
+                    {formatDateRange(w.week.start, w.week.end)}
+                  </span>
+                  {w.week.thisWeek && (
+                    <span className="size-2 rounded-full bg-[#E11D48]" aria-label="This week" />
+                  )}
+                </span>
+                <span className="text-[0.75rem] text-ink-2">
+                  {w.count} {w.count === 1 ? "event" : "events"}
+                </span>
+                {/* How full the week is, split by type */}
+                <span
+                  aria-hidden
+                  className="flex h-1.5 gap-px overflow-hidden rounded-full bg-overlay/[.08]"
+                  style={{ width: `${Math.max(8, (w.count / max) * 100)}%` }}
+                >
+                  {TYPE_ORDER.map((c) =>
+                    w.week.byCategory[c] ? (
+                      <span
+                        key={c}
+                        className={CATEGORY_BG[c]}
+                        style={{ flexGrow: w.week.byCategory[c] }}
+                      />
+                    ) : null,
+                  )}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
 /** §7.4: status can be changed in the row by roles allowed to. */
 function StatusCell({ event }: { event: PublicEvent }) {
   const { today, actor, openEditor } = useCalendar();
-  const actions = useEventActions();
-  const [asking, setAsking] = useState(false);
   const pill = <StatusPill event={event} today={today} />;
   if (!can(actor, "mark_status", { scope: event.scope, universityIds: event.universityIds }))
     return pill;
@@ -80,7 +166,9 @@ function StatusCell({ event }: { event: PublicEvent }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           {!event.recordedStatus && started && (
-            <DropdownMenuItem onClick={() => actions.markDone(event)}>Mark done</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => askToConfirm({ kind: "done", event })}>
+              Mark done…
+            </DropdownMenuItem>
           )}
           {(!event.recordedStatus || event.recordedStatus === "done") && (
             <DropdownMenuItem onClick={() => openEditor({ kind: "didnt", eventId: event.id })}>
@@ -96,12 +184,12 @@ function StatusCell({ event }: { event: PublicEvent }) {
           )}
           {/* Undo at any time; the others ask first */}
           {event.recordedStatus === "done" && (
-            <DropdownMenuItem onClick={() => actions.undoStatus(event)}>
-              {UNDO_LABEL.done}
+            <DropdownMenuItem onClick={() => askToConfirm({ kind: "undo", event })}>
+              {UNDO_LABEL.done}…
             </DropdownMenuItem>
           )}
           {(event.recordedStatus === "didnt_happen" || event.recordedStatus === "rescheduled") && (
-            <DropdownMenuItem onClick={() => setAsking(true)}>
+            <DropdownMenuItem onClick={() => askToConfirm({ kind: "undo", event })}>
               {UNDO_LABEL[event.recordedStatus]}…
             </DropdownMenuItem>
           )}
@@ -112,16 +200,14 @@ function StatusCell({ event }: { event: PublicEvent }) {
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {asking && <UndoStatusDialog event={event} open={asking} onClose={() => setAsking(false)} />}
     </>
   );
 }
 
 export function EventsView() {
-  const { today, data, universityName, internal, actor, meta } = useCalendar();
+  const { today, data, universityName, internal, actor, meta, viewer } = useCalendar();
   const signedIn = !!internal;
   const canBulk = can(actor, "bulk_edit"); // ops and admin (§7.4 bulk actions)
-  const actions = useEventActions();
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const toggle = (id: string) =>
@@ -132,7 +218,7 @@ export function EventsView() {
       return n;
     });
   const now = new Date(today + "T12:00:00+05:30");
-  const { filters, clearFilters } = useFilters();
+  const { filters, clearFilters, active: filtersActive } = useFilters();
   const events = useFilteredEvents();
   const [, openEvent] = useOpenEvent();
   const [period, setPeriod] = useQueryState(
@@ -140,6 +226,11 @@ export function EventsView() {
     parseAsStringLiteral(["week", "month", "horizon"] as const).withDefault("month"),
   );
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "date", dir: 1 });
+  // Completed / not completed (user, 11 Nov 2026), kept in the address like the period
+  const [group, setGroup] = useQueryState(
+    "status",
+    parseAsStringLiteral(STATUS_GROUPS).withOptions({ history: "replace" }),
+  );
 
   const range = periodRange(period, today, data.horizon, data.weekStart);
   const exportParams = new URLSearchParams({ period });
@@ -154,6 +245,31 @@ export function EventsView() {
     [events, range.start, range.end],
   );
 
+  const listed = useMemo(
+    () => (group ? inPeriod.filter((e) => statusGroup(e, today, signedIn) === group) : inPeriod),
+    [inPeriod, group, today, signedIn],
+  );
+  // Team, all campuses: where the open items are (the same numbers as Needs attention)
+  const byCampus = useMemo(() => {
+    if (!internal || filters.uni) return [];
+    const scopeSlugs =
+      viewer.kind === "person" && viewer.role === "campus_contact" ? viewer.universitySlugs : null;
+    const a = needsAttention({
+      events: data.events,
+      meta: internal.meta,
+      universities: data.universities,
+      today,
+      scopeSlugs,
+    });
+    return attentionByCampus(
+      filterAttention(a, {
+        shown: new Set(events.map((e) => e.id)),
+        uni: filters.uni,
+        batch: filters.batch,
+      }),
+    );
+  }, [internal, filters.uni, filters.batch, viewer, data, today, events]);
+
   const rows = useMemo<Row[]>(() => {
     const statusOf = (e: PublicEvent) =>
       STATUS_LABEL[toPublicStatus(eventStatus(e, { today }))].label;
@@ -165,7 +281,7 @@ export function EventsView() {
       type: (e) => CATEGORY_LABELS[e.category],
       status: statusOf,
     };
-    const sorted = [...inPeriod].sort((a, b) => {
+    const sorted = [...listed].sort((a, b) => {
       const va = value[sort.key](a);
       const vb = value[sort.key](b);
       const c = typeof va === "number" ? va - (vb as number) : String(va).localeCompare(String(vb));
@@ -176,8 +292,14 @@ export function EventsView() {
     const out: Row[] = [];
     const ordered = sort.dir === 1 ? weeks : [...weeks].reverse();
     for (const w of ordered) {
-      const label = `${w.start <= today && today <= w.end ? "This week · " : ""}${formatDateRange(w.start, w.end)}`;
-      out.push({ kind: "header", label, count: w.events.length });
+      const thisWeek = w.start <= today && today <= w.end;
+      const label = `${thisWeek ? "This week · " : ""}${formatDateRange(w.start, w.end)}`;
+      out.push({
+        kind: "header",
+        label,
+        count: w.events.length,
+        week: { start: w.start, end: w.end, thisWeek, byCategory: countByCategory(w.events) },
+      });
       for (const event of w.events) out.push({ kind: "event", event });
     }
     if (undated.length) {
@@ -185,7 +307,11 @@ export function EventsView() {
       for (const event of undated) out.push({ kind: "event", event });
     }
     return out;
-  }, [inPeriod, sort, today, universityName, data.weekStart]);
+  }, [listed, sort, today, universityName, data.weekStart]);
+
+  const weekRows = rows.flatMap((r, index) =>
+    r.kind === "header" && r.week ? [{ ...r, week: r.week, index }] : [],
+  );
 
   // Only the visible rows are drawn, so 2,000+ events stay smooth (§7.4)
   const listRef = useRef<HTMLDivElement>(null);
@@ -196,6 +322,8 @@ export function EventsView() {
     estimateSize: (i) => (rows[i].kind === "header" ? 44 : 56),
     overscan: 12,
     scrollMargin: offset,
+    // The top bar and the table's sticky heading sit over the top of the window
+    scrollPaddingStart: 96,
   });
   const items = virtualizer.getVirtualItems();
 
@@ -261,7 +389,7 @@ export function EventsView() {
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-ink-2 tabular-nums">
             {data.events.length.toLocaleString("en-IN")} events · showing{" "}
-            {inPeriod.length.toLocaleString("en-IN")}
+            {listed.length.toLocaleString("en-IN")}
           </p>
           {signedIn && can(actor, "export_excel") && (
             <Button
@@ -289,8 +417,37 @@ export function EventsView() {
         </div>
       </div>
 
-      {inPeriod.length === 0 ? (
-        hasActiveFilters(filters) ? (
+      {inPeriod.length > 0 && (
+        <EventsSummary
+          events={inPeriod}
+          today={today}
+          team={signedIn}
+          group={group}
+          onGroup={setGroup}
+        />
+      )}
+      <AttentionChart rows={byCampus} />
+
+      {sort.key === "date" && weekRows.length > 1 && (
+        <WeekStrip
+          weeks={weekRows}
+          current={currentHeader}
+          onPick={(index) => virtualizer.scrollToIndex(index, { align: "start" })}
+        />
+      )}
+
+      {listed.length === 0 && inPeriod.length > 0 ? (
+        <EmptyState title="No events in this group for this period.">
+          <button
+            type="button"
+            onClick={() => setGroup(null)}
+            className="font-medium text-ink underline underline-offset-4"
+          >
+            Show all
+          </button>
+        </EmptyState>
+      ) : inPeriod.length === 0 ? (
+        filtersActive ? (
           <EmptyState
             title={
               filters.q
@@ -371,9 +528,33 @@ export function EventsView() {
                   style={{ transform: `translateY(${vi.start - offset}px)` }}
                 >
                   {row.kind === "header" ? (
-                    <div className="flex items-center gap-3 border-b bg-surface-2/40 px-4 py-3 text-small font-semibold tracking-wide text-ink-2 uppercase">
-                      {row.label}
-                      <span className="font-normal normal-case">{row.count}</span>
+                    <div
+                      className={cn(
+                        "flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-l-4 bg-overlay/[.05] px-4 py-3",
+                        row.week?.thisWeek ? "border-l-[#E11D48]" : "border-l-overlay/20",
+                      )}
+                    >
+                      <span className="font-heading font-bold text-ink">
+                        {row.week ? formatDateRange(row.week.start, row.week.end) : row.label}
+                      </span>
+                      {row.week?.thisWeek && (
+                        <span className="rounded-full bg-[#E11D48] px-2 py-0.5 text-[0.6875rem] font-bold text-white">
+                          This week
+                        </span>
+                      )}
+                      <span className="text-small font-semibold text-ink-2">
+                        {row.count} {row.count === 1 ? "event" : "events"}
+                      </span>
+                      {row.week && (
+                        <span className="ml-auto flex flex-wrap items-center gap-3 text-small text-ink-2">
+                          {TYPE_ORDER.filter((c) => row.week!.byCategory[c] > 0).map((c) => (
+                            <span key={c} className="inline-flex items-center gap-1.5">
+                              <CategoryDot category={c} />
+                              {CATEGORY_LABELS[c]} {row.week!.byCategory[c]}
+                            </span>
+                          ))}
+                        </span>
+                      )}
                     </div>
                   ) : (
                     <div className="flex items-center gap-3 border-b px-4 py-3 hover:bg-surface-2/60">
@@ -423,7 +604,10 @@ export function EventsView() {
                             {meta(row.event.id)?.remarkCount || ""}
                           </span>
                           <span className="w-20 shrink-0 text-small text-ink-3 max-md:hidden">
-                            {relativeDay(meta(row.event.id)?.updatedAt ?? null, now)}
+                            {relativeDay(meta(row.event.id)?.updatedAt ?? null, now).replace(
+                              /^./,
+                              (c) => c.toUpperCase(),
+                            )}
                           </span>
                         </>
                       )}
@@ -442,11 +626,15 @@ export function EventsView() {
           <Button
             variant="brand"
             size="lg"
-            onClick={async () => {
-              if (await actions.bulkMarkDone([...selected])) setSelected(new Set());
-            }}
+            onClick={() =>
+              askToConfirm({
+                kind: "bulk_done",
+                ids: [...selected],
+                onDone: () => setSelected(new Set()),
+              })
+            }
           >
-            Mark done
+            Mark done…
           </Button>
           <Button variant="ghost" size="lg" onClick={() => setSelected(new Set())}>
             Clear

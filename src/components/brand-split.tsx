@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 import type { ReactNode } from "react";
 
 import { NiatLogo } from "./brand";
@@ -41,7 +41,7 @@ export function BrandSplit({
         </div>
         <div className="relative mt-10 lg:mt-0">
           <p className="animate-rise text-small font-semibold tracking-[0.14em] text-gold-soft uppercase">
-            NIAT Pulse
+            NIAT Campuswise Calendar
           </p>
           <p
             className="mt-2 max-w-xl animate-rise text-gold-display text-[2.75rem] leading-[1.02] sm:text-[3.5rem]"

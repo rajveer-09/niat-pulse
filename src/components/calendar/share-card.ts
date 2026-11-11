@@ -1,7 +1,7 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Draws a share card (1080 × 1350, the portrait size WhatsApp and Instagram use) on a canvas, in the
- * live design: maroon stage, NIAT shield, LIVE line, the two-line headline, stats, today's list.
+ * maroon stage, NIAT shield, the date line, the two-line headline, stats, today's list.
  * Everything comes from the page's own data, so nothing is sent anywhere.
  */
 import { NIAT_SHIELD_PATH } from "@/components/brand";
@@ -122,25 +122,16 @@ export async function renderShareCard(
   g.restore();
   g.fillStyle = "#FFFFFF";
   g.font = `900 46px ${display}`;
-  g.fillText("NIAT Pulse", PAD + 120, PAD + 46);
+  g.fillText("NIAT Campuswise Calendar", PAD + 120, PAD + 46);
   g.fillStyle = "rgba(255,255,255,0.62)";
   g.font = `500 25px ${body}`;
   g.fillText("NxtWave of Innovation in Advanced Technologies", PAD + 120, PAD + 84);
 
-  // LIVE pill + date line
+  // Date line
   const lineY = 236;
-  g.fillStyle = "#E11D48";
-  roundRect(g, PAD, lineY, 122, 46, 23);
-  g.fill();
-  g.fillStyle = "#FFFFFF";
-  g.beginPath();
-  g.arc(PAD + 26, lineY + 23, 6, 0, Math.PI * 2);
-  g.fill();
-  g.font = `800 24px ${body}`;
-  g.fillText("LIVE", PAD + 42, lineY + 32);
   g.fillStyle = "#FB7185";
   g.font = `700 25px ${body}`;
-  g.fillText(fit(g, model.eyebrow.toUpperCase(), W - PAD * 2 - 146), PAD + 146, lineY + 32);
+  g.fillText(fit(g, model.eyebrow.toUpperCase(), W - PAD * 2), PAD, lineY + 32);
 
   // Headline: white, then the gradient
   const headline = (px: number) => `900 ${px}px ${display}`;
@@ -184,7 +175,7 @@ export async function renderShareCard(
   let y = 822;
   g.fillStyle = "#FFFFFF";
   g.font = `700 36px ${display}`;
-  g.fillText(model.items.length ? "Happening now" : "Nothing on today", PAD, y);
+  g.fillText(model.items.length ? "Live today" : "Nothing on today", PAD, y);
   y += 28;
   for (const item of model.items) {
     g.fillStyle = "rgba(255,255,255,0.045)";

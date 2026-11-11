@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 import Link from "next/link";
 
 import { BrandSplit } from "@/components/brand-split";
@@ -17,7 +17,7 @@ export default function NotFound() {
           that link instead.
         </p>
         <Link href="/" className="font-semibold">
-          Go to NIAT Pulse
+          Go to NIAT Campuswise Calendar
         </Link>
       </div>
     </BrandSplit>

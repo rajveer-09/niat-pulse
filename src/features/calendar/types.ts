@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * The data the calendar screens run on. This is the **public** shape (§13.1): only what anyone
  * with the link may see. Remarks, reasons, names, emails, phone numbers and notification history

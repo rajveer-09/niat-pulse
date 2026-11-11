@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * Profile pictures: an emoji, or an illustrated character drawn from a seed ("lorelei", CC0 art).
  * Stored as "emoji:🦊" or "char:<seed>"; nothing stored means a character seeded by the person's id,

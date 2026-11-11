@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import { BookOpen, Code, type LucideIcon, Star } from "lucide-react";
@@ -176,7 +176,7 @@ function Outcomes({ stats }: { stats: AdminAnalytics }) {
       </ul>
       <p className="border-t border-overlay/[.06] pt-3 text-small text-ink-2">
         Still to come: <b className="text-ink">{nf.format(stats.ahead.upcoming)}</b> upcoming ·{" "}
-        <b className="text-ink">{nf.format(stats.ahead.onNow)}</b> on now ·{" "}
+        <b className="text-ink">{nf.format(stats.ahead.onNow)}</b> live today ·{" "}
         <b className="text-ink">{nf.format(stats.ahead.unscheduled)}</b> with dates not fixed yet
       </p>
     </Card>
@@ -419,12 +419,12 @@ export function AnalyticsView({
         <Stat
           label="Events"
           value={nf.format(stats.total)}
-          detail={`plus ${nf.format(stats.holidays)} ${stats.holidays === 1 ? "holiday" : "holidays"}`}
+          detail={`Plus ${nf.format(stats.holidays)} ${stats.holidays === 1 ? "holiday" : "holidays"}`}
         />
         <Stat
           label="Completion"
           value={pct(stats.completion)}
-          detail={`done, of ${nf.format(ended)} that ended`}
+          detail={`Done, of ${nf.format(ended)} that ended`}
           icon={STATUS_ICON.done}
           tone="green"
         >
@@ -438,7 +438,7 @@ export function AnalyticsView({
         <Stat
           label="Didn't happen"
           value={nf.format(stats.outcomes.didntHappen)}
-          detail="marked by campuses"
+          detail="Marked by campuses"
           icon={STATUS_ICON.didnt_happen}
           tone="red"
         />
@@ -452,7 +452,7 @@ export function AnalyticsView({
         <Stat
           label="Still to come"
           value={nf.format(stats.ahead.upcoming + stats.ahead.onNow)}
-          detail={`${nf.format(stats.ahead.onNow)} on now`}
+          detail={`${nf.format(stats.ahead.onNow)} live today`}
           icon={STATUS_ICON.upcoming}
         />
       </div>
@@ -460,7 +460,7 @@ export function AnalyticsView({
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Outcomes stats={stats} />
-        <Card title="Activities per month" aside="by the month they start">
+        <Card title="Activities per month" aside="By the month they start">
           <Columns
             data={stats.byMonth.map((m) => ({ key: m.month, value: m.count }))}
             label={(m) => monthLabel(m, "short")}

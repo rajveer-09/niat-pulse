@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 8 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 /**
  * What goes on a share card (the Share menu's "Create a share card"): today's numbers and what is
  * happening, for all campuses or one. The numbers come from todaySnapshot, the same function the
@@ -59,8 +59,8 @@ export function shareCardModel({
         eyebrow: formatGreetingDate(today),
         title: [universityName(campus), "Today."],
         stats: [
-          { value: count, label: count === 1 ? "event today" : "events today" },
-          { value: snap.startingNext7, label: "start in the next 7 days" },
+          { value: count, label: count === 1 ? "Event today" : "Events today" },
+          { value: snap.startingNext7, label: "Start in the next 7 days" },
         ],
         items,
         more,
@@ -69,12 +69,12 @@ export function shareCardModel({
         eyebrow: `${formatGreetingDate(today)} · ${totalCampuses} campuses`,
         title: ["Every campus.", "Every day."],
         stats: [
-          { value: count, label: "on now" },
+          { value: count, label: "Live today" },
           {
             value: snap.universities,
-            label: snap.universities === 1 ? "campus" : "campuses",
+            label: snap.universities === 1 ? "Campus" : "Campuses",
           },
-          { value: snap.startingNext7, label: "start in the next 7 days" },
+          { value: snap.startingNext7, label: "Start in the next 7 days" },
         ],
         items,
         more,

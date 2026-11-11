@@ -1,4 +1,4 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
 import {
@@ -18,8 +18,8 @@ import { Button } from "@/components/ui/button";
 import { can } from "@/domain/permissions";
 import { eventStatus } from "@/domain/status";
 import { useCalendar } from "@/features/calendar/context";
+import { askToConfirm } from "@/features/calendar/confirm-action";
 import type { PublicEvent } from "@/features/calendar/types";
-import { useEventActions } from "@/features/calendar/use-event-actions";
 import { REASON_LABEL } from "@/features/events/input";
 import { addRemark, editRemark, type EventDetails, getEventDetails } from "@/server/actions/events";
 import { cn } from "@/lib/utils";
@@ -64,7 +64,6 @@ function initials(name: string) {
  */
 export function EventPanel({ event }: { event: PublicEvent }) {
   const { actor, today, openEditor, meta } = useCalendar();
-  const actions = useEventActions();
   const [details, setDetails] = useState<{ eventId: string; data: EventDetails } | null>(null);
   const [reload, setReload] = useState(0);
   const [text, setText] = useState("");
@@ -123,7 +122,7 @@ export function EventPanel({ event }: { event: PublicEvent }) {
           </Button>
         )}
         {canStatus && !event.recordedStatus && started && event.datePrecision === "day" && (
-          <Button variant="outline" size="lg" onClick={() => actions.markDone(event)}>
+          <Button variant="outline" size="lg" onClick={() => askToConfirm({ kind: "done", event })}>
             <Check aria-hidden /> Mark done
           </Button>
         )}
@@ -146,7 +145,11 @@ export function EventPanel({ event }: { event: PublicEvent }) {
               <RotateCcw aria-hidden /> Reschedule
             </Button>
             {!meta(event.id)?.resolved && (
-              <Button variant="outline" size="lg" onClick={() => actions.close(event)}>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => askToConfirm({ kind: "close", event })}
+              >
                 Close
               </Button>
             )}

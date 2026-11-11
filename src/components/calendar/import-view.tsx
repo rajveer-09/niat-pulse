@@ -1,8 +1,11 @@
-// NIAT Pulse · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 9 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
+import { useConfirm } from "@/components/admin/confirm-dialog";
 import {
   CircleAlert,
+  Download,
+  Eye,
   FileSpreadsheet,
   History,
   RotateCcw,
@@ -14,6 +17,7 @@ import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { CATEGORY_LABELS } from "@/domain/types";
 import {
   type ImportHistoryItem,
@@ -64,6 +68,8 @@ export function ImportView({
   const [map, setMap] = useState<Record<string, string>>({});
   const [includeConflicts, setIncludeConflicts] = useState(false);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
+  // The check opens as a pop-up once the sheet is read (user, 11 Nov 2026)
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [pending, start] = useTransition();
@@ -90,6 +96,7 @@ export function ImportView({
         return;
       }
       setPreview(r.preview);
+      setPreviewOpen(true);
     });
 
   const choose = (f: File | null) => {
@@ -116,6 +123,7 @@ export function ImportView({
     });
   };
 
+  const [confirmUi, ask] = useConfirm();
   const undo = (force = false) =>
     start(async () => {
       setWorking("undo");
@@ -123,7 +131,13 @@ export function ImportView({
       setWorking(null);
       if (!r.ok) return void toast.error(r.error);
       if ("blocked" in r) {
-        if (window.confirm(r.blocked)) undo(true);
+        ask({
+          title: "Undo it anyway?",
+          body: r.blocked,
+          confirmLabel: "Undo anyway",
+          destructive: true,
+          run: () => undo(true),
+        });
         return;
       }
       toast.success(`Undid the import of ${r.fileName}`);
@@ -135,6 +149,7 @@ export function ImportView({
 
   return (
     <div className="flex flex-col gap-6">
+      {confirmUi}
       {inAdmin ? (
         <AdminHeading eyebrow="Import and data" title="Import from Excel">
           See every change before it happens, and undo any import.
@@ -154,9 +169,20 @@ export function ImportView({
 
       {/* Step 1: the file */}
       <section className={cn(card, "p-5 sm:p-6")} aria-labelledby="import-file">
-        <h2 id="import-file" className="font-heading text-section font-black">
-          1. Choose the sheet
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="import-file" className="font-heading text-section font-black">
+            1. Choose the sheet
+          </h2>
+          {/* A ready-to-fill sheet in the layout the importer reads (user, 11 Nov 2026) */}
+          <Button
+            variant="outline"
+            size="lg"
+            nativeButton={false}
+            render={<a href="/app/import/sample" download />}
+          >
+            <Download aria-hidden /> Download sample sheet
+          </Button>
+        </div>
         <label
           onDragOver={(e) => {
             e.preventDefault();
@@ -247,6 +273,17 @@ export function ImportView({
           </div>
         </details>
 
+        {preview && !previewOpen && (
+          <Button
+            variant="brand"
+            size="lg"
+            className="mt-4 h-11 rounded-full px-6"
+            onClick={() => setPreviewOpen(true)}
+          >
+            <Eye aria-hidden /> See what will change
+          </Button>
+        )}
+
         {working === "preview" && (
           <p role="status" className="mt-4 text-ink-2">
             Reading the sheet…
@@ -264,169 +301,186 @@ export function ImportView({
       </section>
 
       {/* Step 2: what would change */}
-      {preview && t && (
-        <section className={cn(card, "p-5 sm:p-6")} aria-labelledby="import-check">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="import-check" className="font-heading text-section font-black">
-              2. Check what will change
-            </h2>
-            <span className="text-small text-ink-2">{preview.description}</span>
-          </div>
+      <Dialog open={!!preview && previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-h-[92dvh] overflow-y-auto p-5 sm:max-w-4xl sm:p-6">
+          {preview && t && (
+            <section aria-labelledby="import-check">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 pr-8">
+                <DialogTitle id="import-check" className="font-heading text-section font-black">
+                  2. Check what will change
+                </DialogTitle>
+                <DialogDescription className="text-small text-ink-2">
+                  {preview.description}
+                </DialogDescription>
+              </div>
 
-          <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-            <Count label="To add" value={t.added} tone="green" />
-            <Count label="To update" value={t.updated} />
-            <Count label="Already up to date" value={t.unchanged} />
-            <Count
-              label="Edited in the app"
-              value={t.conflicts}
-              tone={t.conflicts ? "amber" : undefined}
-            />
-            <Count label="Skipped" value={t.skipped} tone={t.skipped ? "red" : undefined} />
-          </dl>
-
-          {preview.unknown.length > 0 && (
-            <div className="mt-5 rounded-2xl border border-status-amber-fg/30 bg-status-amber-bg p-4">
-              <p className="flex items-center gap-2 font-semibold text-status-amber-fg">
-                <TriangleAlert aria-hidden className="size-4" />
-                {preview.unknown.length === 1
-                  ? "1 name in the sheet isn't a university the app knows"
-                  : `${preview.unknown.length} names in the sheet aren't universities the app knows`}
-              </p>
-              <p className="mt-1 text-small text-ink-2">
-                Match each one once; the app remembers it for the next import. Unmatched names are
-                skipped.
-              </p>
-              <ul className="mt-3 flex flex-col gap-2">
-                {preview.unknown.map((u) => (
-                  <li
-                    key={u.name}
-                    className="flex flex-wrap items-center gap-3 rounded-xl bg-surface px-3 py-2"
-                  >
-                    <span className="min-w-28 font-semibold">“{u.name}”</span>
-                    <span className="text-small text-ink-2">
-                      {u.events} {u.events === 1 ? "event" : "events"}
-                    </span>
-                    <select
-                      aria-label={`University for “${u.name}”`}
-                      value={map[u.name] ?? ""}
-                      onChange={(e) => {
-                        const next = { ...map };
-                        if (e.target.value) next[u.name] = e.target.value;
-                        else delete next[u.name];
-                        setMap(next);
-                        if (file) check(file, { map: next });
-                      }}
-                      className="ml-auto h-10 min-w-56 rounded-xl border bg-surface px-3 text-body"
-                    >
-                      <option value="">Skip these events</option>
-                      <option value={NEW_UNIVERSITY}>Add “{u.name}” as a new university</option>
-                      <optgroup label="It's one of these">
-                        {preview.universities.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    </select>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {Object.keys(map).length > 0 && (
-            <p className="mt-3 text-small text-ink-2">
-              Matched:{" "}
-              {Object.entries(map)
-                .map(
-                  ([n, id]) =>
-                    `${n} to ${id === NEW_UNIVERSITY ? "new university" : (preview.universities.find((x) => x.id === id)?.name ?? "?")}`,
-                )
-                .join(" · ")}
-            </p>
-          )}
-
-          {preview.warnings.length > 0 && (
-            <Disclosure title={`Please check (${preview.warnings.length})`} open>
-              <ul className="flex flex-col gap-1.5">
-                {preview.warnings.map((w, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span className="w-16 shrink-0 text-ink-3 tabular-nums">Row {w.line}</span>
-                    {w.message}
-                  </li>
-                ))}
-              </ul>
-            </Disclosure>
-          )}
-
-          {preview.batches.map((b) => (
-            <div key={b.batch} className="mt-5">
-              {preview.batches.length > 1 && (
-                <h3 className="mb-2 font-heading text-card-title font-black">Batch {b.batch}</h3>
-              )}
-              <EventList title="Will be added" items={b.inserts} total={b.counts.added} open />
-              <ChangeList title="Will be updated" items={b.updates} total={b.updates.length} />
-              {b.counts.conflicts > 0 && (
-                <ChangeList
-                  title="Edited in the app since the last import (left alone)"
-                  items={b.conflicts}
-                  total={b.counts.conflicts}
+              <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                <Count label="To add" value={t.added} tone="green" />
+                <Count label="To update" value={t.updated} />
+                <Count label="Already up to date" value={t.unchanged} />
+                <Count
+                  label="Edited in the app"
+                  value={t.conflicts}
+                  tone={t.conflicts ? "amber" : undefined}
                 />
+                <Count label="Skipped" value={t.skipped} tone={t.skipped ? "red" : undefined} />
+              </dl>
+
+              {preview.unknown.length > 0 && (
+                <div className="mt-5 rounded-2xl border border-status-amber-fg/30 bg-status-amber-bg p-4">
+                  <p className="flex items-center gap-2 font-semibold text-status-amber-fg">
+                    <TriangleAlert aria-hidden className="size-4" />
+                    {preview.unknown.length === 1
+                      ? "1 name in the sheet isn't a university the app knows"
+                      : `${preview.unknown.length} names in the sheet aren't universities the app knows`}
+                  </p>
+                  <p className="mt-1 text-small text-ink-2">
+                    Match each one once; the app remembers it for the next import. Unmatched names
+                    are skipped.
+                  </p>
+                  <ul className="mt-3 flex flex-col gap-2">
+                    {preview.unknown.map((u) => (
+                      <li
+                        key={u.name}
+                        className="flex flex-wrap items-center gap-3 rounded-xl bg-surface px-3 py-2"
+                      >
+                        <span className="min-w-28 font-semibold">“{u.name}”</span>
+                        <span className="text-small text-ink-2">
+                          {u.events} {u.events === 1 ? "event" : "events"}
+                        </span>
+                        <select
+                          aria-label={`University for “${u.name}”`}
+                          value={map[u.name] ?? ""}
+                          onChange={(e) => {
+                            const next = { ...map };
+                            if (e.target.value) next[u.name] = e.target.value;
+                            else delete next[u.name];
+                            setMap(next);
+                            if (file) check(file, { map: next });
+                          }}
+                          className="ml-auto h-10 min-w-56 rounded-xl border bg-surface px-3 text-body"
+                        >
+                          <option value="">Skip these events</option>
+                          <option value={NEW_UNIVERSITY}>Add “{u.name}” as a new university</option>
+                          <optgroup label="It's one of these">
+                            {preview.universities.map((x) => (
+                              <option key={x.id} value={x.id}>
+                                {x.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        </select>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
-              {b.skipped.length > 0 && (
-                <Disclosure title={`Skipped (${b.counts.skipped})`}>
+
+              {Object.keys(map).length > 0 && (
+                <p className="mt-3 text-small text-ink-2">
+                  Matched:{" "}
+                  {Object.entries(map)
+                    .map(
+                      ([n, id]) =>
+                        `${n} to ${id === NEW_UNIVERSITY ? "new university" : (preview.universities.find((x) => x.id === id)?.name ?? "?")}`,
+                    )
+                    .join(" · ")}
+                </p>
+              )}
+
+              {preview.warnings.length > 0 && (
+                <Disclosure title={`Please check (${preview.warnings.length})`} open>
                   <ul className="flex flex-col gap-1.5">
-                    {b.skipped.map((s, i) => (
+                    {preview.warnings.map((w, i) => (
                       <li key={i} className="flex gap-2">
-                        <span className="w-16 shrink-0 text-ink-3 tabular-nums">Row {s.line}</span>
-                        {s.reason}
+                        <span className="w-16 shrink-0 text-ink-3 tabular-nums">Row {w.line}</span>
+                        {w.message}
                       </li>
                     ))}
                   </ul>
                 </Disclosure>
               )}
-            </div>
-          ))}
 
-          {t.conflicts > 0 && (
-            <label className="mt-5 flex items-start gap-3 rounded-xl border px-4 py-3">
-              <input
-                type="checkbox"
-                className="mt-1 size-4 accent-crimson"
-                checked={includeConflicts}
-                onChange={(e) => {
-                  setIncludeConflicts(e.target.checked);
-                  if (file) check(file, { conflicts: e.target.checked });
-                }}
-              />
-              <span>
-                <b>Also overwrite the {t.conflicts} events edited in the app.</b>
-                <span className="block text-small text-ink-2">
-                  Leave this off to keep the changes people made in the app.
-                </span>
-              </span>
-            </label>
+              {preview.batches.map((b) => (
+                <div key={b.batch} className="mt-5">
+                  {preview.batches.length > 1 && (
+                    <h3 className="mb-2 font-heading text-card-title font-black">
+                      Batch {b.batch}
+                    </h3>
+                  )}
+                  <EventList title="Will be added" items={b.inserts} total={b.counts.added} open />
+                  <ChangeList title="Will be updated" items={b.updates} total={b.updates.length} />
+                  {b.counts.conflicts > 0 && (
+                    <ChangeList
+                      title="Edited in the app since the last import (left alone)"
+                      items={b.conflicts}
+                      total={b.counts.conflicts}
+                    />
+                  )}
+                  {b.skipped.length > 0 && (
+                    <Disclosure title={`Skipped (${b.counts.skipped})`}>
+                      <ul className="flex flex-col gap-1.5">
+                        {b.skipped.map((s, i) => (
+                          <li key={i} className="flex gap-2">
+                            <span className="w-16 shrink-0 text-ink-3 tabular-nums">
+                              Row {s.line}
+                            </span>
+                            {s.reason}
+                          </li>
+                        ))}
+                      </ul>
+                    </Disclosure>
+                  )}
+                </div>
+              ))}
+
+              {t.conflicts > 0 && (
+                <label className="mt-5 flex items-start gap-3 rounded-xl border px-4 py-3">
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 accent-crimson"
+                    checked={includeConflicts}
+                    onChange={(e) => {
+                      setIncludeConflicts(e.target.checked);
+                      if (file) check(file, { conflicts: e.target.checked });
+                    }}
+                  />
+                  <span>
+                    <b>Also overwrite the {t.conflicts} events edited in the app.</b>
+                    <span className="block text-small text-ink-2">
+                      Leave this off to keep the changes people made in the app.
+                    </span>
+                  </span>
+                </label>
+              )}
+
+              <div className="mt-6 flex flex-wrap items-center gap-3 border-t pt-5">
+                <Button
+                  variant="brand"
+                  size="lg"
+                  disabled={pending || willChange === 0}
+                  onClick={apply}
+                  className="h-11 rounded-full px-6"
+                >
+                  {working === "import"
+                    ? "Importing…"
+                    : willChange === 0
+                      ? "Nothing to import"
+                      : `Import ${t.added ? `${t.added} new` : ""}${t.added && t.updated ? " and " : ""}${t.updated ? `${t.updated} updated` : ""} ${willChange === 1 ? "event" : "events"}`}
+                </Button>
+                <span className="text-small text-ink-2">Nothing changes until you press this.</span>
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(false)}
+                  className="ml-auto h-11 rounded-full border border-overlay/15 px-5 font-semibold text-ink hover:bg-overlay/[.05]"
+                >
+                  Close
+                </button>
+              </div>
+            </section>
           )}
-
-          <div className="mt-6 flex flex-wrap items-center gap-3 border-t pt-5">
-            <Button
-              variant="brand"
-              size="lg"
-              disabled={pending || willChange === 0}
-              onClick={apply}
-              className="h-11 rounded-full px-6"
-            >
-              {working === "import"
-                ? "Importing…"
-                : willChange === 0
-                  ? "Nothing to import"
-                  : `Import ${t.added ? `${t.added} new` : ""}${t.added && t.updated ? " and " : ""}${t.updated ? `${t.updated} updated` : ""} ${willChange === 1 ? "event" : "events"}`}
-            </Button>
-            <span className="text-small text-ink-2">Nothing changes until you press this.</span>
-          </div>
-        </section>
-      )}
+        </DialogContent>
+      </Dialog>
 
       {/* History */}
       <section className={cn(card, "p-5 sm:p-6")} aria-labelledby="import-history">
@@ -439,7 +493,20 @@ export function ImportView({
             Recent imports
           </h2>
           {lastUndoable && (
-            <Button variant="outline" size="lg" disabled={pending} onClick={() => undo()}>
+            <Button
+              variant="outline"
+              size="lg"
+              disabled={pending}
+              onClick={() =>
+                ask({
+                  title: "Undo the last import?",
+                  body: "Every event that import added is removed and every change it made is put back. The history keeps a record.",
+                  confirmLabel: "Undo import",
+                  destructive: true,
+                  run: () => undo(),
+                })
+              }
+            >
               <RotateCcw aria-hidden />
               {working === "undo" ? "Undoing…" : "Undo last import"}
             </Button>

@@ -1,6 +1,7 @@
-// NIAT Pulse · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Pulse by NxtWave
+// NIAT Campuswise Calendar · Author: Rajveer Sharma · 10 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
+import { useConfirm } from "@/components/admin/confirm-dialog";
 import { CalendarPlus } from "lucide-react";
 import { type FormEvent, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -76,7 +77,16 @@ function NoteForm({ note, onClose }: { note: PublicNote; onClose: () => void }) 
     });
   };
 
+  const [confirmUi, ask] = useConfirm();
   const remove = () =>
+    ask({
+      title: "Take this note off the heads-up list?",
+      body: `“${note.title}” is no longer shown to the team. The history keeps a record.`,
+      confirmLabel: "Remove note",
+      destructive: true,
+      run: removeNow,
+    });
+  const removeNow = () =>
     start(async () => {
       const r = await archiveNote(note.id);
       if (!r.ok) return setError(r.error);
@@ -225,6 +235,7 @@ function NoteForm({ note, onClose }: { note: PublicNote; onClose: () => void }) 
           )}
         </span>
       </div>
+      {confirmUi}
     </form>
   );
 }
