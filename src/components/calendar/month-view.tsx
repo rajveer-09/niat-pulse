@@ -398,7 +398,7 @@ export function MonthView() {
                           isToday && date !== selected && "ring-2 ring-status-green ring-inset",
                           // Picked day: glassy, see-through, with a crimson edge (user, 11 Nov 2026)
                           date === selected &&
-                            "border-[#E11D48]/55 bg-[#E11D48]/[.09] text-ink shadow-[0_10px_30px_-14px_rgba(225,29,72,0.6)] ring-1 ring-[#E11D48]/30 backdrop-blur-md ring-inset",
+                            "border-2 border-[#E11D48] bg-[linear-gradient(160deg,rgba(255,255,255,0.22),rgba(225,29,72,0.16)_45%,rgba(225,29,72,0.08))] text-ink shadow-[0_12px_32px_-12px_rgba(225,29,72,0.75),inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-md",
                         )}
                         style={{
                           gridColumn: col + 1,
@@ -427,6 +427,7 @@ export function MonthView() {
                             className={cn(
                               "font-display text-[1rem] leading-none font-black sm:text-[1.25rem]",
                               isToday && date !== selected && "text-status-green-fg",
+                              date === selected && "text-[#BE123C] dark:text-[#FB7185]",
                             )}
                           >
                             {Number(date.slice(8))}
