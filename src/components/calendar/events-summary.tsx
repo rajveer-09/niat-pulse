@@ -1,7 +1,8 @@
 // NIAT Campuswise Calendar · Author: Rajveer Sharma · 11 Nov 2026 · ⓒ NIAT Campuswise Calendar by NxtWave
 "use client";
 
-import type { LucideIcon } from "lucide-react";
+import { ArrowUpRight, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { useMemo } from "react";
 
 import { type Category, CATEGORY_LABELS } from "@/domain/types";
@@ -50,12 +51,15 @@ export function EventsSummary({
   team,
   group,
   onGroup,
+  attentionHref,
 }: {
   events: readonly PublicEvent[];
   today: string;
   team: boolean;
   group: StatusGroup | null;
   onGroup: (g: StatusGroup | null) => void;
+  /** Team: a group that lives in Needs attention links there instead of filtering (user, 12 Nov 2026). */
+  attentionHref?: (g: StatusGroup) => string | null;
 }) {
   const counts = useMemo(() => statusGroupCounts(events, today, team), [events, today, team]);
   const types = useMemo(() => categoryCounts(events), [events]);
@@ -77,6 +81,36 @@ export function EventsSummary({
           {groups.map((g) => {
             const Icon = GROUP_ICON[g];
             const on = group === g;
+            const href = attentionHref?.(g) ?? null;
+            const tile =
+              "flex flex-col gap-1 rounded-2xl border px-4 py-3 text-left transition-colors";
+            const body = (
+              <>
+                <span className="inline-flex items-center gap-1.5 text-small font-semibold text-ink-2">
+                  <Icon aria-hidden className={cn("size-4", GROUP_TONE[g])} />
+                  {STATUS_GROUP_LABEL[g]}
+                  {href && <ArrowUpRight aria-hidden className="ml-auto size-4 text-ink-3" />}
+                </span>
+                <b className="font-display text-[1.75rem] leading-tight font-black text-ink tabular-nums">
+                  {counts[g].toLocaleString("en-IN")}
+                </b>
+                <span className="text-[0.75rem] text-ink-3">
+                  {href
+                    ? "See in Needs attention"
+                    : `${share(counts[g], events.length)} of this period`}
+                </span>
+              </>
+            );
+            if (href)
+              return (
+                <Link
+                  key={g}
+                  href={href}
+                  className={cn(tile, "bg-surface shadow-rest hover:border-overlay/25")}
+                >
+                  {body}
+                </Link>
+              );
             return (
               <button
                 key={g}
@@ -84,22 +118,13 @@ export function EventsSummary({
                 aria-pressed={on}
                 onClick={() => onGroup(on ? null : g)}
                 className={cn(
-                  "flex flex-col gap-1 rounded-2xl border px-4 py-3 text-left transition-colors",
+                  tile,
                   on
                     ? "border-[#E11D48] bg-[#E11D48]/10"
                     : "bg-surface shadow-rest hover:border-overlay/25",
                 )}
               >
-                <span className="inline-flex items-center gap-1.5 text-small font-semibold text-ink-2">
-                  <Icon aria-hidden className={cn("size-4", GROUP_TONE[g])} />
-                  {STATUS_GROUP_LABEL[g]}
-                </span>
-                <b className="font-display text-[1.75rem] leading-tight font-black text-ink tabular-nums">
-                  {counts[g].toLocaleString("en-IN")}
-                </b>
-                <span className="text-[0.75rem] text-ink-3">
-                  {share(counts[g], events.length)} of this period
-                </span>
+                {body}
               </button>
             );
           })}

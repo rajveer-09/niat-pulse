@@ -136,36 +136,3 @@ export function filterAttention(
       notPlanned.filter((h) => h.health === "not_planned").length,
   };
 }
-
-/** Open items per campus for the Needs attention chart, most first. */
-export interface CampusAttention {
-  slug: string;
-  didntHappen: number;
-  toConfirm: number;
-  notPlanned: number;
-  datesNotFixed: number;
-  total: number;
-}
-
-export function attentionByCampus(a: AttentionResult, limit = 8): CampusAttention[] {
-  const by = new Map<string, CampusAttention>();
-  const row = (slug: string) => {
-    let r = by.get(slug);
-    if (!r) {
-      r = { slug, didntHappen: 0, toConfirm: 0, notPlanned: 0, datesNotFixed: 0, total: 0 };
-      by.set(slug, r);
-    }
-    return r;
-  };
-  for (const e of a.didntHappen) for (const s of e.universityIds) row(s).didntHappen++;
-  for (const { event } of a.awaiting) for (const s of event.universityIds) row(s).toConfirm++;
-  for (const h of a.notPlanned) row(h.universityId).notPlanned++;
-  for (const g of a.datesNotFixed)
-    for (const e of g.events) for (const s of e.universityIds) row(s).datesNotFixed++;
-  const all = [...by.values()];
-  for (const r of all) r.total = r.didntHappen + r.toConfirm + r.notPlanned + r.datesNotFixed;
-  return all
-    .filter((r) => r.total > 0)
-    .sort((x, y) => y.total - x.total || x.slug.localeCompare(y.slug))
-    .slice(0, limit);
-}

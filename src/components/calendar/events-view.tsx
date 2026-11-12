@@ -15,6 +15,7 @@ import {
   useFilteredEvents,
   useFilters,
   useOpenEvent,
+  useTabHref,
 } from "@/features/calendar/context";
 import { groupByWeek, type Period, periodRange, placeLabel } from "@/features/calendar/selectors";
 import type { PublicEvent } from "@/features/calendar/types";
@@ -28,12 +29,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { can } from "@/domain/permissions";
-import { attentionByCampus, filterAttention, needsAttention } from "@/features/calendar/attention";
 import { STATUS_GROUPS, statusGroup } from "@/features/calendar/event-groups";
 import { relativeDay } from "@/features/calendar/universities";
 import { askToConfirm } from "@/features/calendar/confirm-action";
 
-import { AttentionChart } from "./attention-chart";
 import { EmptyState } from "./cards";
 import { EventsSummary } from "./events-summary";
 import { CompactBanner, PageTop } from "./page-banner";
@@ -205,7 +204,8 @@ function StatusCell({ event }: { event: PublicEvent }) {
 }
 
 export function EventsView() {
-  const { today, data, universityName, internal, actor, meta, viewer } = useCalendar();
+  const { today, data, universityName, internal, actor, meta } = useCalendar();
+  const tabHref = useTabHref();
   const signedIn = !!internal;
   const canBulk = can(actor, "bulk_edit"); // ops and admin (§7.4 bulk actions)
   const [selecting, setSelecting] = useState(false);
@@ -249,26 +249,6 @@ export function EventsView() {
     () => (group ? inPeriod.filter((e) => statusGroup(e, today, signedIn) === group) : inPeriod),
     [inPeriod, group, today, signedIn],
   );
-  // Team, all campuses: where the open items are (the same numbers as Needs attention)
-  const byCampus = useMemo(() => {
-    if (!internal || filters.uni) return [];
-    const scopeSlugs =
-      viewer.kind === "person" && viewer.role === "campus_contact" ? viewer.universitySlugs : null;
-    const a = needsAttention({
-      events: data.events,
-      meta: internal.meta,
-      universities: data.universities,
-      today,
-      scopeSlugs,
-    });
-    return attentionByCampus(
-      filterAttention(a, {
-        shown: new Set(events.map((e) => e.id)),
-        uni: filters.uni,
-        batch: filters.batch,
-      }),
-    );
-  }, [internal, filters.uni, filters.batch, viewer, data, today, events]);
 
   const rows = useMemo<Row[]>(() => {
     const statusOf = (e: PublicEvent) =>
@@ -341,6 +321,17 @@ export function EventsView() {
       }
     }
   }
+
+  // Choosing a status group takes you down to the events it shows (user, 12 Nov 2026)
+  const listTopRef = useRef<HTMLDivElement>(null);
+  const pickGroup = (g: (typeof STATUS_GROUPS)[number] | null) => {
+    void setGroup(g);
+    if (!g) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() =>
+      listTopRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }),
+    );
+  };
 
   const toggleSort = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: (s.dir * -1) as 1 | -1 } : { key, dir: 1 }));
@@ -423,10 +414,22 @@ export function EventsView() {
           today={today}
           team={signedIn}
           group={group}
-          onGroup={setGroup}
+          onGroup={pickGroup}
+          attentionHref={
+            signedIn
+              ? (g) =>
+                  g === "missed"
+                    ? tabHref("/attention") + "#didnt-happen"
+                    : g === "to_confirm"
+                      ? tabHref("/attention") + "#to-confirm"
+                      : null
+              : undefined
+          }
         />
       )}
-      <AttentionChart rows={byCampus} />
+
+      {/* Where a chosen status group scrolls to: the week strip and the list */}
+      <div ref={listTopRef} aria-hidden className="-mb-4 scroll-mt-[calc(var(--header-h)+1rem)]" />
 
       {sort.key === "date" && weekRows.length > 1 && (
         <WeekStrip

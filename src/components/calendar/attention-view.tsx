@@ -40,10 +40,13 @@ const SHOW_FIRST = 8;
 
 /** One section: collapsible, shows its count, hides when empty, shows 8 rows then "Show all" (§4, §7.6). */
 function Section({
+  id,
   title,
   count,
   children,
 }: {
+  /** An anchor other pages link to (Events: "Didn't happen", "To confirm"). */
+  id?: string;
   title: string;
   count: number;
   children: ReactNode[];
@@ -53,7 +56,10 @@ function Section({
   if (count === 0) return null; // §7.6: hides itself when empty
   const shown = all ? children : children.slice(0, SHOW_FIRST);
   return (
-    <section className="overflow-hidden rounded-[20px] border bg-surface shadow-rest">
+    <section
+      id={id}
+      className="scroll-mt-[calc(var(--header-h)+1rem)] overflow-hidden rounded-[20px] border bg-surface shadow-rest"
+    >
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -294,7 +300,7 @@ export function AttentionView() {
 
       {total === 0 && <AllClear />}
 
-      <Section title="Didn't happen" count={a.didntHappen.length}>
+      <Section id="didnt-happen" title="Didn't happen" count={a.didntHappen.length}>
         {a.didntHappen.map((e) => {
           const last = internal?.meta[e.id]?.lastRemark;
           return (
@@ -348,7 +354,7 @@ export function AttentionView() {
         })}
       </Section>
 
-      <Section title="Awaiting confirmation" count={a.awaiting.length}>
+      <Section id="to-confirm" title="Awaiting confirmation" count={a.awaiting.length}>
         {a.awaiting.map(({ event: e, overdue, daysSinceEnd }) => (
           <Row
             key={e.id}
