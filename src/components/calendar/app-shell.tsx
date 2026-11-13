@@ -6,6 +6,7 @@ import {
   Building2,
   CalendarDays,
   Check,
+  Eye,
   Link2,
   List,
   LogOut,
@@ -28,6 +29,7 @@ import { signOutAction } from "@/app/signin/actions";
 import { PersonAvatar } from "@/components/avatar";
 import { NiatMark, Wordmark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { TeamReturn } from "@/components/calendar/team-return";
 import { m, SPRING } from "@/components/motion";
 import {
   DropdownMenu,
@@ -40,6 +42,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { adminSections, can, ROLE_LABELS } from "@/domain/permissions";
 import { needsAttention } from "@/features/calendar/attention";
+import { studentViewHref } from "@/features/calendar/campus-link";
 import {
   useCalendar,
   useFilteredEvents,
@@ -85,6 +88,7 @@ function ProfileMenu({
   role,
   adminHref,
   importHref,
+  studentHref,
   hasPassword,
 }: {
   id: string;
@@ -94,6 +98,8 @@ function ProfileMenu({
   /** Ops managers and admins: the admin panel and its import screen (§12). */
   adminHref: string | null;
   importHref: string | null;
+  /** The public calendar as students see it, in a new tab (user, 13 Nov 2026). */
+  studentHref: string;
   hasPassword?: boolean;
 }) {
   return (
@@ -130,6 +136,10 @@ function ProfileMenu({
             <DropdownMenuSeparator />
           </>
         )}
+        <DropdownMenuItem render={<a href={studentHref} target="_blank" rel="noreferrer" />}>
+          <Eye aria-hidden /> Student view
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href="/app/account" />}>
           <Smile aria-hidden /> Your profile picture
         </DropdownMenuItem>
@@ -241,6 +251,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     [internal, data, today, viewer],
   );
   const signedIn = viewer.kind === "person";
+  // Student view: the campus being looked at, a campus contact's one campus, else the chooser
+  const { filters } = useFilters();
+  const ownCampus =
+    viewer.kind === "person" && viewer.universitySlugs.length === 1
+      ? viewer.universitySlugs[0]
+      : null;
+  const studentCampus = filters.uni ?? ownCampus;
+  const studentHref = studentViewHref(studentCampus);
   const TABS = signedIn ? SIGNED_IN_TABS : PUBLIC_TABS;
   const href = useTabHref();
   const pathname = usePathname();
@@ -334,9 +352,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 role={viewer.role}
                 adminHref={adminSections(actor).length > 0 ? `${basePath}/admin` : null}
                 importHref={can(actor, "import") ? `${basePath}/admin/import` : null}
+                studentHref={studentHref}
                 hasPassword={viewer.hasPassword}
               />
-            ) : null}
+            ) : (
+              <TeamReturn campus={campus} />
+            )}
           </div>
         </div>
       </header>

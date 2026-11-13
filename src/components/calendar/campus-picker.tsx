@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { NiatMark, Wordmark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { TeamReturn } from "./team-return";
 import { m } from "@/components/motion";
 import { useCalendar } from "@/features/calendar/context";
 import { CHOOSE_CAMPUS_HREF } from "@/features/calendar/campus-link";
@@ -109,6 +110,7 @@ export function CampusChooser({
           <Wordmark />
         </span>
         <span className="ml-auto flex items-center gap-1.5">
+          <TeamReturn />
           {savedUni && (
             <Link
               href={`/${savedUni.slug}`}

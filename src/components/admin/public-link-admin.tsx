@@ -2,10 +2,11 @@
 "use client";
 
 import { useConfirm } from "./confirm-dialog";
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, Copy, Eye } from "lucide-react";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
 
+import { studentViewHref } from "@/features/calendar/campus-link";
 import { setPublicView } from "@/server/actions/admin";
 
 import { AdminHeading } from "./admin-frame";
@@ -119,13 +120,14 @@ export function PublicLinkAdmin({
               {copied ? "Copied" : "Copy"}
             </button>
             {enabled && (
+              // Signed in, "/" would open the team app, so the chooser is asked for
               <a
-                href="/"
+                href={studentViewHref(null)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex h-11 items-center gap-2 rounded-full border border-overlay/12 px-4 font-semibold text-ink no-underline hover:bg-overlay/[.06]"
               >
-                <ExternalLink aria-hidden className="size-4" /> Open
+                <Eye aria-hidden className="size-4" /> Student view
               </a>
             )}
           </div>

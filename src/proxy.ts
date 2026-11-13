@@ -8,7 +8,8 @@ import { signInMisconfigured, signInSecret } from "@/server/auth/signin-path";
  * Nothing here tells a visitor that a sign-in exists:
  * - /s/<SIGNIN_PATH> shows the sign-in page; /signin itself is "not found" once that's set
  * - /app without a session cookie → "not found" (not a redirect to sign in)
- * - / with a session cookie → the signed-in app
+ * - / with a session cookie → the signed-in app (/?pick=1 shows the chooser: the team's
+ *   "Student view", user 13 Nov 2026)
  * - / with a saved campus → that campus's calendar (/?pick=1 shows the chooser anyway)
  * - /c/<old share link>/… → the same page at the plain address (old pages without a campus then
  *   go to the chooser)
@@ -43,7 +44,7 @@ export function proxy(request: NextRequest) {
   }
   if (pathname === "/signin" && secret) return notFound(request);
   if (pathname.startsWith("/app") && !hasSession) return notFound(request);
-  if (pathname === "/" && hasSession) {
+  if (pathname === "/" && hasSession && !request.nextUrl.searchParams.has("pick")) {
     const url = request.nextUrl.clone();
     url.pathname = "/app";
     return NextResponse.redirect(url);
