@@ -35,7 +35,9 @@ async function main() {
   }
 
   const url = new URL(currentPooled);
-  url.username = "app_user";
+  // Supabase's pooler names users "<role>.<project ref>"; keep the project part
+  const tenant = /^[^.]+(\.[a-z0-9]+)$/.exec(url.username)?.[1] ?? "";
+  url.username = `app_user${tenant}`;
   url.password = password;
 
   const env = readFileSync(".env.local", "utf8");

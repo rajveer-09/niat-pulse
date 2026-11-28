@@ -27,6 +27,7 @@
     "db:inspect": "tsx scripts/inspect.ts",
     "public-link": "tsx scripts/public-link.ts",
     "db:setup-app-role": "tsx scripts/setup-app-role.ts",
+    "db:setup-supabase": "tsx scripts/setup-supabase.ts",
     "people": "tsx scripts/people.ts",
     "db:verify-rls": "tsx scripts/verify-rls.ts",
     "auth:clear-limits": "tsx scripts/clear-signin-limits.ts"
