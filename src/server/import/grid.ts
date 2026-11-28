@@ -109,20 +109,28 @@ function firstText(row: readonly CellValue[] | undefined): string {
 
 const label = (row: readonly CellValue[] | undefined) => cellText(row?.[0] ?? null);
 
+/** A Date cell, a day number, or a day-first date typed as text ("01-12-2026", "1/12/2026"). */
 function dayNumber(v: CellValue): number | null {
   if (v instanceof Date) return v.getUTCDate();
-  const n = typeof v === "number" ? v : Number(cellText(v));
+  const typed = /^(\d{1,2})[-/.]\d{1,2}[-/.]\d{2,4}$/.exec(cellText(v));
+  const n = typeof v === "number" ? v : Number(typed ? typed[1] : cellText(v));
   return Number.isInteger(n) && n >= 1 && n <= 31 ? n : null;
 }
 
-/** A line that is only a time ("2 PM Onwards", "2:00 PM - 4:30 PM") belongs to the line above. */
-const TIME_ONLY = /^\d[\d\s:.]*(?:a\.?m\.?|p\.?m\.?|hrs|onwards)\b.{0,24}$/i;
+/**
+ * A line that is only a time ("2 PM Onwards", "2:00 PM - 4:30 PM"), or a session and its time
+ * ("S01- 9 am TO 12 pm", "Session 2: 1 pm"), belongs to the line above, in brackets or not.
+ */
+const TIME_ONLY =
+  /^\(?(?:s(?:ession)?\s*\d{1,2}\s*[-–:]\s*)?\d[\d\s:.]*(?:a\.?m\.?|p\.?m\.?|hrs|onwards)\b.{0,24}$/i;
+/** A line that only joins two events ("Profit Pursuit" / "&" / "Club Activity"). */
+const JOINER_ONLY = /^(?:&|and|\+)$/i;
 /** A line that only marks the line above as tentative ("Innovators Workshop" / "(Tentative)"). */
 const TENTATIVE_ONLY = /^\(?\s*tentat?ive(\s+dates?)?\s*\)?$/i;
 
-/** Filler that marks a day off rather than an event. */
+/** Filler that marks a day off rather than an event ("Sunday", "Weekly off", "OFF"). */
 const FILLER =
-  /^(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?|week(?:ly)? ?off|weekend|n\/?a|nil|-+)$/i;
+  /^(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?|week(?:ly)? ?off|off|weekend|n\/?a|nil|-+)$/i;
 
 /** Cell → the events written in it, one per line. */
 export function cellItems(v: CellValue): string[] {
@@ -130,7 +138,7 @@ export function cellItems(v: CellValue): string[] {
   const out: string[] = [];
   for (const raw of String(v).split(/\r?\n/)) {
     const line = raw.replace(/[⁠​]/g, "").trim().replace(/\s+/g, " ");
-    if (!line) continue;
+    if (!line || JOINER_ONLY.test(line)) continue;
     if (out.length && TIME_ONLY.test(line)) out[out.length - 1] += ` · ${line}`;
     // "(Tentative)" on its own line belongs to the activity above it, not a new event
     else if (TENTATIVE_ONLY.test(line)) {
